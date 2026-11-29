@@ -2,7 +2,7 @@
 //
 // 流れ：バトルモード → マルチプレイ → 星の酒場（南の魔法陣から出てくる）
 //   マスターに話す → 協力プレイ（モンスター選択でクエストを受注。受けた人がリーダー）/ PvP（対戦相手の募集）/ やめる
-//   クエスト掲示板 → 募集中のクエストに参加する（協力プレイは4人まで・PvP は2人まで）
+//   クエスト掲示板 → 募集中のクエストに参加する（協力プレイも PvP も4人まで）
 //   扉 → 自分のパーティーの扉だけが開く。入ると待機（扉の上に「入った人数/最大人数」）
 //   リーダーが募集を締め切り、パーティーの全員が扉に入ると準備画面（screens.js の mp_prep）→ バトル開始（mp_battle.js）
 //
@@ -428,8 +428,8 @@ class TavernScene {
     markCode() {
         const p = this.party, m = this.me;
         if (!p || !m) return 0;
-        // i：パーティーの中の順番（0 = 1P。右上の全体マップの星の色）
-        return { p: p.id, r: m.leader ? 'L' : 'M', e: m.entered ? 1 : 0, y: m.ready ? 1 : 0, q: p.kind === 'pvp' ? 'v' : 'c', i: Math.max(0, p.members.indexOf(m)),
+        // i：右上の全体マップの星の色の番号（TavernScene.slotIndex）
+        return { p: p.id, r: m.leader ? 'L' : 'M', e: m.entered ? 1 : 0, y: m.ready ? 1 : 0, q: p.kind === 'pvp' ? 'v' : 'c', i: TavernScene.slotIndex(p, m),
             o: m.leader && p.status === 'open' && !p.closed && p.count < p.cap ? 1 : 0 };
     }
     
@@ -563,7 +563,8 @@ class TavernScene {
             screens.transition(() => { this.showScene(); this.toast(msg); });
         }
         // リーダーがバトル開始：みんなで戦いへ
-        if (p && p.status === 'battle' && p.battle && !fighting && p.battle.members.includes(r.pid) && !screens.busy) {
+        // （自分で離脱した戦い：leftBattle は、終わるまでもう一度入らない）
+        if (p && p.status === 'battle' && p.battle && !fighting && p.battle.members.includes(r.pid) && p.battle.id !== this.leftBattle && !screens.busy) {
             if (p.kind === 'pvp') this.startPvp(p);
             else this.startCoop(p);
         }
@@ -669,7 +670,7 @@ class TavernScene {
         if (this.party) { this.chooseCoop(); return; }
         const r = await this.act('hk_mp_create', { p_kind: 'pvp', p_room: this.room });
         if (!r) return;
-        this.masterSay(['対戦相手の募集を出しておいたよ。', 'PvP の扉が開いた。相手が来たら、2人で扉に入りなさい。']);
+        this.masterSay(['対戦相手の募集を出しておいたよ。PvP は4人まで戦えるよ。', 'PvP の扉が開いた。みんなで扉に入りなさい。4人より少なく始める時は、募集を締め切ってね。']);
         playSE('coin_get');
     }
     
@@ -758,7 +759,30 @@ class TavernScene {
         await this.act('hk_mp_start');
     }
     
-    // PvP の準備画面：リーダーがフィールドを選ぶ（変えると2人とも準備完了をやり直す）
+    // PvP の対戦の設定：自分の席を選ぶ（空いている席だけ。チーム戦は 1・2 が赤チーム、3・4 が青チーム）
+    async setSeat(seat) {
+        const p = this.party, m = this.me;
+        if (!p || p.kind !== 'pvp' || !m) return;
+        if (Number(m.seat) === seat) return;
+        if (p.members.some(x => !x.me && Number(x.seat) === seat)) { playSE('ui_error'); this.toast('その席は、ほかの人が座っています'); return; }
+        const r = await this.act('hk_mp_seat', { p_seat: seat });
+        if (r) playSE('ui_select');
+    }
+    // PvP の対戦の設定：リーダーが、個人戦（'ffa'）かチーム戦（'team'）かを選ぶ（変えると、全員の準備完了をやり直す）
+    async setMode(mode) {
+        const p = this.party;
+        if (!p || p.kind !== 'pvp') return;
+        if (!p.leader_is_me) { playSE('ui_error'); this.toast('対戦の形はリーダーが選びます'); return; }
+        if ((p.mode || 'ffa') === mode) return;
+        await this.act('hk_mp_mode', { p_mode: mode });   // 押した音は、ボタンの音（screens.js）
+    }
+    // チーム戦の時、2つのチームに1人以上ずついるか（いない時は始められない）
+    static teamsOk(p) {
+        if (!p || p.mode !== 'team') return true;
+        const s = p.members.map(m => Number(m.seat));
+        return s.some(x => x === 1 || x === 2) && s.some(x => x === 3 || x === 4);
+    }
+    // PvP の対戦の設定：リーダーがフィールドを選ぶ（変えると、全員の準備完了をやり直す）
     async setField(field) {
         const p = this.party;
         if (!p || p.kind !== 'pvp') return;
@@ -842,6 +866,7 @@ class TavernScene {
         const p = this.party, c = this.pvpCfg, screens = this.game.screens;
         if (!p || !c || c.p !== p.id) return;
         if (!p.leader_is_me) { playSE('ui_error'); this.toast('対戦の設定はリーダーが決めます'); return; }
+        if (!TavernScene.teamsOk(p)) { playSE('ui_error'); this.toast('チーム戦は、赤チームと青チームに1人以上ずつ座ってください'); return; }
         c.ok = true; c.v++;
         this.sendPvpCfg();
         screens.transition(() => screens.setScreen('mp_prep'));
@@ -1155,7 +1180,7 @@ class TavernScene {
             row.querySelector('.tvb-name').textContent = q.kind === 'coop' ? `${b ? b.name : q.boss}討伐` : 'PvP 対戦相手募集';
             row.querySelector('.tvb-info').textContent = q.kind === 'coop'
                 ? `対象：${b ? b.name : ''}　難易度 ${stars}　リーダー：${q.leader_name || '？'}`
-                : `1対1の対戦　リーダー：${q.leader_name || '？'}`;
+                : `2〜4人の対戦（個人戦・チーム戦）　リーダー：${q.leader_name || '？'}`;
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'ui-btn tvb-join' + (open && !myId ? '' : ' disabled');
@@ -1191,7 +1216,7 @@ class TavernScene {
         else if (!p.closed && p.count < p.cap) t += p.leader_is_me ? '\n募集を締め切ると、準備画面へ進みます' : '\nリーダーが募集を締め切ると、準備画面へ進みます';
         u.wText.textContent = t;
         if (u.wClose) {
-            const show = p.leader_is_me && !p.closed && p.count < p.cap && p.kind === 'coop';
+            const show = p.leader_is_me && !p.closed && p.count < p.cap && p.count >= 2;
             u.wClose.hidden = !show;
             u.wClose.toggleAttribute('data-nav', show);
         }
@@ -1590,6 +1615,14 @@ class TavernScene {
         return `${b ? b.name : p.boss}討伐`;
     }
     
+    // 全体マップの星の色の番号（PvP の席が決まっていれば、席の色・チーム戦はチームの色。それ以外はパーティーに入った順）
+    static slotIndex(p, m) {
+        if (!p || !m) return 0;
+        const s = Number(m.seat);
+        if (p.kind === 'pvp' && s >= 1 && s <= 4) return PvpBattle.slotOf({ seat: s, team: s <= 2 ? 'A' : 'B' }, p.mode);
+        return Math.max(0, p.members.indexOf(m));
+    }
+    
     static partyHue(id) {
         let h = 0;
         for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) % 360;
@@ -1609,7 +1642,11 @@ class TavernScene {
             NOT_LEADER: 'リーダーだけができます',
             BUSY: '今はできません',
             NOT_READY: '全員が準備完了になるまで待ってください',
-            NEED_TWO: '2人以上そろうと出発できます（PvP は2人）',
+            NEED_TWO: '2人以上そろうと出発できます',
+            NEED_TEAMS: 'チーム戦は、赤チームと青チームに1人以上ずつ座ってください',
+            SEAT_TAKEN: 'その席は、ほかの人が座っています',
+            BAD_SEAT: 'その席は選べません',
+            BAD_MODE: 'その対戦の形は選べません',
             // 前の版の SQL のサーバーだけが返す
             PVP_SOON: 'サーバーが PvP の対戦に対応していません（online/supabase_setup.sql をもう一度 Run してください）',
             BAD_FIELD: 'そのフィールドは選べません',

@@ -65,10 +65,14 @@ const WatchInfo = {
             out.boss = m.boss;
             out.title = `${def.name}討伐（${members.length}人）`;
         } else {
-            if (members.length !== 2 || !PvpBattle.FIELDS[m.f]) return null;
+            if (!PvpBattle.FIELDS[m.f]) return null;
             out.field = m.f;
+            out.mode = m.md === 'team' ? 'team' : 'ffa';
             out.rule = PvpBattle.normRule(Array.isArray(m.cf) ? { tm: m.cf[0], pt: m.cf[1] } : null);
-            out.title = `PvP：${members[0].name} vs ${members[1].name}（${PvpBattle.FIELDS[m.f].name}・${PvpBattle.ruleText(out.rule)}）`;
+            // 席（1〜4）：チーム戦のチーム分けに使う
+            m.m.forEach((x, i) => { const s = Number(x[3]); members[i].seat = s >= 1 && s <= 4 ? s : 0; });
+            const who = members.length === 2 && out.mode === 'ffa' ? `${members[0].name} vs ${members[1].name}` : PvpBattle.modeText(out.mode, members.length);
+            out.title = `PvP：${who}（${PvpBattle.FIELDS[m.f].name}・${PvpBattle.ruleText(out.rule)}）`;
         }
         return out;
     }
@@ -125,6 +129,7 @@ const WatchBar = {
 };
 
 // ---------- PvP の観戦 ----------
+// 戦っている人（2〜4人）の 'v' を見るだけ（何も送らない）。点・ラウンドの K.O.・終わりは、審判（pvp_battle.js）が送る物を使う
 class PvpWatch {
     constructor(game, tavern, info) {
         this.game = game;
@@ -132,35 +137,59 @@ class PvpWatch {
         this.spectator = true;
         this.info = info;
         this.party = { id: info.p };
-        this.battle = { id: info.b };
+        this.battle = { id: info.b, members: info.members.map(m => m.pid) };
         this.field = info.field;
-        this.members = info.members;
+        this.mode = info.mode === 'team' ? 'team' : 'ffa';
+        this.roster = PvpBattle.makeRoster(info.members.map(m => m.pid), info.members, this.mode);
+        this.members = this.roster;   // 見る人の順（◀ ▶）
+        this.sides = [...new Set(this.roster.map(r => r.side))];
+        this.points = new Map(this.sides.map(s => [s, 0]));
         this.key = `w-${tavern.pid || Math.random().toString(36).slice(2, 10)}`;
         this.puppets = new Map();     // pid → PvpOpponent
         this.lastSeen = new Map();
+        this.left = new Set();
         this.watchIdx = 0;
         this.state = 'intro';         // 'intro'（カウントダウン） / 'fight' / 'over'
         this.rule = info.rule || PvpBattle.normRule(null);   // 対戦の設定（ホストの 'v' の cf でも直す）
-        this.sc = new Map();          // pid → [その人の点, 相手の点]（届いた物）
-        this.tl = null;               // 残り時間（2人から届いた物の小さい方）
-        this.ko = new Map();          // pid → 倒れたラウンド（K.O. を1回だけ出す）
+        this.tl = null;               // 残り時間（届いた物）
+        this.koShown = 0;             // K.O. を出したラウンド
         this.time = Math.max(0, info.at - PvpBattle.COUNTDOWN);
         this.goAt = performance.now() + Math.max(0, PvpBattle.COUNTDOWN - info.at) * 1000;
         this.resultTimer = 0;
         this.winner = null;
         this.why = '';
+        this.interp = Math.max(PvpBattle.INTERP_MS, Math.round(1000 / (PvpBattle.TICK_HZ[this.roster.length] || 6)) + 60);
         this.ui = PvpBattle.getUI();
     }
     
     get isOver() { return this.state === 'over'; }
     get isFrozen() { return false; }
     get isCinematic() { return false; }
+    get isDuel() { return this.mode === 'ffa' && this.roster.length === 2; }
+    pts(side) { return this.points.get(side) || 0; }
+    gone(pid) { return this.left.has(pid) || performance.now() - (this.lastSeen.get(pid) || 0) > PvpBattle.LOST_MS; }
+    get referee() { const r = this.roster.find(x => !this.gone(x.pid)); return r ? r.pid : null; }
+    nameOf(side) {
+        if (this.mode === 'team') return PvpBattle.TEAM_NAMES[side] || '？';
+        const r = this.roster.find(x => x.pid === side);
+        return r ? r.name : '？';
+    }
+    pointsText() {
+        if (this.isDuel) return `${this.pts(this.roster[0].side)} - ${this.pts(this.roster[1].side)}`;
+        if (this.mode === 'team') return `赤 ${this.pts('A')} - ${this.pts('B')} 青`;
+        return this.sides.map(s => `${this.nameOf(s)} ${this.pts(s)}`).join('・');
+    }
+    title() {
+        if (this.isDuel) return `${this.roster[0].name} vs ${this.roster[1].name}`;
+        return PvpBattle.modeText(this.mode, this.roster.length);
+    }
     
     begin() {
         const now = performance.now();
-        for (const m of this.members) this.lastSeen.set(m.pid, now);
+        for (const m of this.roster) this.lastSeen.set(m.pid, now);
         this.channel = Net.join(`hoshinoko-party-${this.party.id}`, this.key, { w: 1, at: Date.now() }, {
             v: (m) => this.onRemote(m),
+            x: (m) => { if (m && this.puppets.has(m.s) && !this.left.has(m.s)) { this.left.add(m.s); const o = this.puppets.get(m.s); o.currentHP = 0; o.dying = true; } },
             presence: (list) => this.checkSeat(list)
         });
         this.game.startPvpBattle(this);
@@ -183,19 +212,21 @@ class PvpWatch {
         const c = PvpBattle.prototype.fieldCenter.call(this, map, w, h);
         game.player.position = c.clone();
         game.hidePlayerForWatch();
-        this.members.forEach((m, i) => {
-            const pos = map.findFreeSpot(c.add(new Vector2(i === 0 ? -PvpBattle.SPAWN_DX : PvpBattle.SPAWN_DX, 0)), game.player.getFootBox(), 200);
-            const o = new PvpOpponent(this, pos, m.gender, m.name);
-            o.puppet.direction = i === 0 ? 'right' : 'left';
+        for (const r of this.roster) {
+            const pos = map.findFreeSpot(c.add(new Vector2(...PvpBattle.spawnOffset(r, this.mode))), game.player.getFootBox(), 200);
+            const o = new PvpOpponent(this, pos, r.gender, r.name);
+            o.pid = r.pid;
+            o.color = PvpBattle.colorOf(r, this.mode);
+            o.puppet.direction = PvpBattle.spawnDir(r, this.mode);
             o.map = map;
             game.enemySpawner.enemies.push(o);
-            this.puppets.set(m.pid, o);
-        });
+            this.puppets.set(r.pid, o);
+        }
         this.followWatched(true);
         this.showHud();
         WatchBar.show(this);
         this.updateWatchName();
-        this.showBanner('観戦中', `${this.members[0].name} vs ${this.members[1].name}　─　${PvpBattle.FIELDS[this.field].name}`, 'boss');
+        this.showBanner('観戦中', `${this.title()}　─　${PvpBattle.FIELDS[this.field].name}`, 'boss');
         playBGM('bgm_boss');
     }
     
@@ -210,13 +241,17 @@ class PvpWatch {
     
     // ---------- 見る人 ----------
     switchWatch(d) {
-        this.watchIdx = (this.watchIdx + d + this.members.length) % this.members.length;
+        const n = this.roster.length;
+        for (let k = 1; k <= n; k++) {
+            const i = (this.watchIdx + d * k + n * 4) % n;
+            if (!this.left.has(this.roster[i].pid)) { this.watchIdx = i; break; }
+        }
         this.followWatched(true);
         this.updateWatchName();
         playSE('ui_cursor');
     }
     
-    watched() { return this.puppets.get(this.members[this.watchIdx].pid); }
+    watched() { return this.puppets.get(this.roster[this.watchIdx].pid); }
     
     followWatched(snap = false) {
         const o = this.watched();
@@ -225,7 +260,7 @@ class PvpWatch {
         if (cam.target !== o.puppet) { cam.follow(o.puppet); if (snap) cam.snapToTarget(); }
     }
     
-    updateWatchName() { WatchBar.setName(`${this.members[this.watchIdx].name} を見ています`); }
+    updateWatchName() { WatchBar.setName(`${this.roster[this.watchIdx].name} を見ています`); }
     
     // ---------- 毎フレーム ----------
     update(dt) {
@@ -238,10 +273,10 @@ class PvpWatch {
             else if (left <= 3) this.showCount(String(Math.ceil(left)));
         } else if (this.state === 'fight') {
             this.time += dt;
-            // 通信が切れた人：もう1人の勝ち（2人とも切れた時は、観戦を終わる）
-            const lost = this.members.filter(m => now - (this.lastSeen.get(m.pid) || 0) > PvpBattle.LOST_MS);
-            if (lost.length === 2) this.finish(null, '2人とも通信が切れました', true);
-            else if (lost.length === 1) this.finish(this.members.find(m => m !== lost[0]).pid, `${lost[0].name}の通信が切れました`);
+            // 通信が切れた・離脱した人：残ったのが1人（1チーム）だけなら、その勝ち（みんな切れた時は、観戦を終わる）
+            const present = this.sides.filter(s => this.roster.some(r => r.side === s && !this.gone(r.pid)));
+            if (!present.length) this.finish(null, 'みんな通信が切れました', true);
+            else if (present.length === 1) this.finish(present[0], this.roster.some(r => this.left.has(r.pid)) ? '相手が離脱しました' : '相手の通信が切れました');
             // 時間切れなのに結果が届かない
             else if (this.time > this.rule.tm * 60 + 30 + 6 * this.rule.pt) this.finish(null, '結果が届きませんでした', true);
         } else if (this.resultTimer > 0) {
@@ -251,9 +286,9 @@ class PvpWatch {
         this.updateHud();
     }
     
-    // 2人の様子（'v'）。ほかの人（観戦の人など）からの物は使わない
+    // 戦っている人の様子（'v'）。ほかの人（観戦の人など）からの物は使わない
     onRemote(m) {
-        if (!m || !this.puppets.has(m.s)) return;
+        if (!m || !this.puppets.has(m.s) || this.left.has(m.s)) return;
         this.lastSeen.set(m.s, performance.now());
         const o = this.puppets.get(m.s);
         o.push(m);
@@ -264,26 +299,25 @@ class PvpWatch {
             if (d > 0 && d <= PvpBattle.MAX_HIT) { this.game.damageNumbers.add(d, o); o.hitFlashTimer = 0.12; }
         }
         if (Array.isArray(m.c) && m.c.length) PvpBattle.prototype.showRemoteCasts.call(this, m.c.slice(0, 4));
-        // 点・残り時間・設定（ホストの物）
-        if (Array.isArray(m.sc)) this.sc.set(m.s, [Number(m.sc[0]) || 0, Number(m.sc[1]) || 0]);
+        // 点（審判の物）・残り時間・設定（ホストの物）
+        const ref = m.s === this.referee;
+        if (ref && Array.isArray(m.pt)) for (const x of m.pt) if (Array.isArray(x) && this.points.has(x[0])) this.points.set(x[0], Math.max(0, Math.floor(Number(x[1]) || 0)));
         if (typeof m.tl === 'number') this.tl = this.tl === null ? m.tl : Math.min(this.tl + 1, Math.max(m.tl, this.tl - 1));
         if (Array.isArray(m.cf) && m.s === this.info.h) this.rule = PvpBattle.normRule({ tm: m.cf[0], pt: m.cf[1] });
         if (this.isOver) return;
-        const other = this.members.find(x => x.pid !== m.s);
-        // 結果（時間切れ・点が決まった）
-        if (m.e && m.e.r === 'd') { this.finish(null, m.e.k === 't' ? '時間切れ' : ''); return; }
-        if (m.e && this.puppets.has(m.e.r)) { this.finish(m.e.r, m.e.k === 't' ? '時間切れ' : this.scoreText(m.e.r)); return; }
-        if (m.st === 'v') { this.finish(m.s, this.scoreText(m.s)); return; }
-        // 1点（そのラウンドで倒れた）：K.O. を出す
-        if (m.dead && this.ko.get(m.s) !== m.rd) {
-            this.ko.set(m.s, m.rd);
-            this.showBanner('K.O.!', `${other.name}が1点`, 'boss');
+        // 終わり（時間切れ・点が決まった・ほかの人がいなくなった）
+        if (m.e && typeof m.e.r === 'string') {
+            if (m.e.r === 'd') { this.finish(null, m.e.k === 't' ? '時間切れ' : ''); return; }
+            if (this.points.has(m.e.r)) { this.finish(m.e.r, m.e.k === 't' ? '時間切れ' : m.e.k === 'l' ? '' : this.pointsText()); return; }
+        }
+        // ラウンドの K.O.（審判が決めた点）
+        if (ref && m.rk && Number(m.rk.r) > this.koShown) {
+            this.koShown = Number(m.rk.r);
+            const w = typeof m.rk.w === 'string' && this.points.has(m.rk.w) ? m.rk.w : '';
+            this.showBanner('K.O.!', w ? `${this.nameOf(w)}が1点　${this.pointsText()}` : `相打ち　${this.pointsText()}`, 'boss');
             playSE('boss_down');
         }
     }
-    // 勝った人から見た点（例 3 - 1）
-    scoreText(pid) { const a = this.sc.get(pid); return a ? `${a[0]} - ${a[1]}` : ''; }
-    nameOf(pid) { const m = this.members.find(x => x.pid === pid); return m ? m.name : '？'; }
     
     finish(winner, why, lostAll = false) {
         if (this.isOver) return;
@@ -295,63 +329,71 @@ class PvpWatch {
         const main = lostAll ? '観戦終了' : winner ? `${this.nameOf(winner)}の勝ち！` : '引き分け';
         this.showBanner(main, this.why, winner ? 'victory' : 'defeat');
         playSE(winner ? 'boss_down' : 'ui_cancel');
-        if (winner) {
-            const o = this.puppets.get(winner);
-            if (o) this.game.camera.follow(o.puppet);
-        }
+        // 勝った人（チームは1人目）を映す
+        const r = winner ? this.roster.find(x => x.side === winner && !this.left.has(x.pid)) : null;
+        const o = r ? this.puppets.get(r.pid) : null;
+        if (o) this.game.camera.follow(o.puppet);
     }
     
     // ---------- 表示 ----------
-    // 観戦の時は、2人の HP（上が1人目・下が2人目）と、2人の点
+    // 1対1：2人の HP（上が1人目・下が2人目）と2人の点 / 3人以上・チーム戦：みんなの札（pvp_battle.js の buildBoard）
     showHud() {
         const u = this.ui;
         document.body.dataset.battle = 'pvp';
         document.body.dataset.coop = '1';
         document.body.dataset.waves = 'off';
-        if (u.hud) u.hud.dataset.mode = 'watch';
-        if (u.meName) u.meName.textContent = this.members[0].name;
-        if (u.opName) u.opName.textContent = this.members[1].name;
-        if (u.plMe) u.plMe.textContent = this.members[0].name;
-        if (u.plOp) u.plOp.textContent = this.members[1].name;
+        if (u.hud) u.hud.dataset.mode = this.isDuel ? 'watch' : 'multi';
+        if (this.isDuel) {
+            const [a, b] = this.roster;
+            if (u.meName) u.meName.textContent = a.name;
+            if (u.opName) u.opName.textContent = b.name;
+            if (u.plMe) u.plMe.textContent = a.name;
+            if (u.plOp) u.plOp.textContent = b.name;
+        } else this.board = PvpBattle.buildBoard(u, this.roster, this.mode, null);
         if (u.hud) u.hud.classList.add('show');
         this._ptsKey = '';
         this.updateHud();
     }
+    hpRate(pid) { const o = this.puppets.get(pid); return o && o.maxHP ? Math.max(0, o.currentHP) / o.maxHP : 0; }
     updateHud() {
         const u = this.ui;
-        const a = this.puppets.get(this.members[0].pid), b = this.puppets.get(this.members[1].pid);
-        if (!u.hud || !a || !b) return;
-        const set = (fill, txt, hp, mhp) => {
-            const k = mhp > 0 ? Math.max(0, Math.min(1, hp / mhp)) : 0;
-            if (fill) fill.style.width = (k * 100).toFixed(1) + '%';
-            if (txt) { const s = `${Math.ceil(Math.max(0, hp))} / ${mhp}`; if (txt.textContent !== s) txt.textContent = s; }
-        };
-        set(u.meFill, u.meHp, a.currentHP, a.maxHP);
-        set(u.opFill, u.opHp, b.currentHP, b.maxHP);
-        if (u.opTrail) u.opTrail.style.width = '0%';
-        // 点：その人が送ってきた自分の点（届いていなければ、相手が送ってきた「相手の点」）
-        const pts = (i) => {
-            const me = this.sc.get(this.members[i].pid), ot = this.sc.get(this.members[1 - i].pid);
-            return Math.max(me ? me[0] : 0, ot ? ot[1] : 0);
-        };
-        PvpBattle.setPoints(u, pts(0), pts(1), this.rule.pt, this);
+        if (!u.hud) return;
+        if (this.isDuel) {
+            const a = this.puppets.get(this.roster[0].pid), b = this.puppets.get(this.roster[1].pid);
+            if (!a || !b) return;
+            const set = (fill, txt, hp, mhp) => {
+                const k = mhp > 0 ? Math.max(0, Math.min(1, hp / mhp)) : 0;
+                if (fill) fill.style.width = (k * 100).toFixed(1) + '%';
+                if (txt) { const s = `${Math.ceil(Math.max(0, hp))} / ${mhp}`; if (txt.textContent !== s) txt.textContent = s; }
+            };
+            set(u.meFill, u.meHp, a.currentHP, a.maxHP);
+            set(u.opFill, u.opHp, b.currentHP, b.maxHP);
+            if (u.opTrail) u.opTrail.style.width = '0%';
+            PvpBattle.setPoints(u, this.pts(this.roster[0].side), this.pts(this.roster[1].side), this.rule.pt, this);
+        } else if (this.board) {
+            PvpBattle.updateBoard(this.board, (pid) => this.hpRate(pid), (s) => this.pts(s), this.rule.pt, (pid) => this.gone(pid), (pid) => { const o = this.puppets.get(pid); return !o || !o.isAlive(); });
+        }
         PvpBattle.setTimer(u, this.tl !== null ? this.tl : this.rule.tm * 60 - this.time, this.state === 'fight');
-        const rd = Math.max(a.rd || 1, b.rd || 1);
+        let rd = 1;
+        for (const o of this.puppets.values()) rd = Math.max(rd, o.rd || 1);
         const r = `ROUND ${rd}`;
         if (u.round && u.round.textContent !== r) u.round.textContent = r;
         const f = `${PvpBattle.FIELDS[this.field].name}（観戦中）　${PvpBattle.ruleText(this.rule)}`;
         if (u.field && u.field.textContent !== f) u.field.textContent = f;
-    }    showResult() {
+    }
+    
+    showResult() {
         const u = this.ui;
         if (!u.result) return;
         u.rTitle.textContent = '観戦終了';
         u.rSub.textContent = this.lostAll ? this.why : this.winner ? `${this.nameOf(this.winner)}の勝利${this.why ? `（${this.why}）` : ''}` : `引き分け${this.why ? `（${this.why}）` : ''}`;
         u.result.classList.remove('win');
         const t = Math.floor(this.time);
-        const rows = [['フィールド', PvpBattle.FIELDS[this.field].name], ['ルール', PvpBattle.ruleText(this.rule)], ['戦った時間', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]];
-        for (const m of this.members) {
+        const rows = [['フィールド', PvpBattle.FIELDS[this.field].name], ['対戦の形', PvpBattle.modeText(this.mode, this.roster.length)], ['ルール', PvpBattle.ruleText(this.rule)],
+            ['点', this.pointsText()], ['戦った時間', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]];
+        for (const m of this.roster) {
             const o = this.puppets.get(m.pid);
-            rows.push([`${m.name}の残りHP`, o ? `${Math.max(0, Math.ceil(o.currentHP))} / ${o.maxHP}` : '─']);
+            rows.push([`${m.name}の残りHP`, this.left.has(m.pid) ? '離脱' : o ? `${Math.max(0, Math.ceil(o.currentHP))} / ${o.maxHP}` : '─']);
         }
         u.rStats.innerHTML = '';
         for (const [k, v] of rows) {
@@ -368,11 +410,11 @@ class PvpWatch {
     
     handleResultKeys(input) { if (this.nav) this.nav.handle(input); }
     
-    // 2人の名前と HP（頭の上）
+    // みんなの名前と HP（頭の上）。名前の色は、その人（チーム）の色
     drawWorld(ctx, cam) {
-        this.members.forEach((m, i) => {
+        for (const m of this.roster) {
             const o = this.puppets.get(m.pid);
-            if (!o) return;
+            if (!o || this.left.has(m.pid)) continue;
             const p = o.puppet;
             const x = Math.round(p.position.x - cam.x), y = Math.round(p.position.y - cam.y - p.drawSize / 2 - 6);
             ctx.save();
@@ -381,15 +423,15 @@ class PvpWatch {
             ctx.lineWidth = 4;
             ctx.strokeStyle = 'rgba(10, 6, 20, 0.9)';
             ctx.strokeText(o.label, x, y - 10);
-            ctx.fillStyle = i === 0 ? '#ffe9a0' : '#ffb3c0';
+            ctx.fillStyle = o.color || '#ffe9a0';
             ctx.fillText(o.label, x, y - 10);
             const w = 60, k = o.maxHP > 0 ? Math.max(0, o.currentHP / o.maxHP) : 0;
             ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
             ctx.fillRect(x - w / 2 - 1, y - 6, w + 2, 7);
-            ctx.fillStyle = i === 0 ? '#5be37a' : '#ff6a7a';
+            ctx.fillStyle = o.color || '#5be37a';
             ctx.fillRect(x - w / 2, y - 5, w * k, 5);
             ctx.restore();
-        });
+        }
     }
 }
 PvpWatch.prototype.showBanner = PvpBattle.prototype.showBanner;

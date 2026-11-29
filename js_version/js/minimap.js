@@ -149,7 +149,7 @@ class Minimap {
         const add = (pl, slot, me = false, dim = false) => { if (pl && pl.position) out.push({ x: pl.position.x, y: pl.position.y + (pl.drawSize || 80) * 0.25, slot, me, dim }); };
         if (s.tavern) {
             const t = s.tavern, party = t.party;
-            const mySlot = party ? Math.max(0, party.members.findIndex(m => m.me)) : 0;
+            const mySlot = party ? TavernScene.slotIndex(party, party.members.find(m => m.me)) : 0;
             for (const r of t.remotes.values()) {
                 const mk = r.mark;
                 const same = party && mk && mk.p === party.id && Number.isInteger(mk.i);
@@ -168,15 +168,20 @@ class Minimap {
             return out;
         }
         const pvp = g.pvp && g.activeBattle === g.pvp ? g.pvp : null;
+        // PvP：星の色は、個人戦は席の色・チーム戦はチームの色（PvpBattle.slotOf）。離脱した人は出さない
         if (pvp && pvp.spectator) {
-            pvp.members.forEach((m, i) => { const o = pvp.puppets.get(m.pid); if (o) add(o.puppet, i, false, !o.isAlive()); });
+            for (const r of pvp.roster) {
+                const o = pvp.puppets.get(r.pid);
+                if (o && !pvp.left.has(r.pid)) add(o.puppet, PvpBattle.slotOf(r, pvp.mode), false, !o.isAlive());
+            }
             return out;
         }
         if (pvp) {
-            const ids = pvp.battle.members;
-            const mi = Math.max(0, ids.indexOf(pvp.pid));
-            if (pvp.opp) add(pvp.opp.puppet, ids.indexOf(pvp.other.pid) >= 0 ? ids.indexOf(pvp.other.pid) : 1 - mi, false, !pvp.opp.isAlive());
-            add(g.player, mi, true, g.player.isDead());
+            for (const r of pvp.others) {
+                const o = pvp.opps.get(r.pid);
+                if (o && !pvp.left.has(r.pid)) add(o.puppet, PvpBattle.slotOf(r, pvp.mode), false, !o.isAlive());
+            }
+            add(g.player, PvpBattle.slotOf(pvp.me, pvp.mode), true, g.player.isDead());
             return out;
         }
         add(g.player, 0, true, g.player.isDead());

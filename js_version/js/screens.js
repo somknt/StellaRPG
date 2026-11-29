@@ -729,7 +729,7 @@ class ScreenManager {
         if (this.current === 'monster_select') this.drawMonsterArt(dt);
         if (this.current === 'profile') this.drawHeroArt(dt);
         if (this.current === 'equip') this.drawEquipArt(dt);
-        if (this.current === 'mp_prep') this.drawMpPrepArt(dt);
+        if (this.current === 'mp_prep' || this.current === 'pvp_rule') this.drawMpPrepArt(dt);
         if (this.tavernBackdrop) this.game.tavern.time += dt;
         if (this.busy || !this.current) return;
         if (this.current === 'title') {
@@ -737,6 +737,8 @@ class ScreenManager {
             return;
         }
         if (input.isKeyPressed('Escape') || input.isKeyPressed('Backspace')) {
+            // PvP の対戦の設定：選ぶ画面を開いている時は、それを閉じるだけ
+            if (this.current === 'pvp_rule' && this.pvsPicker) { this.closePvsPicker(); return; }
             if (this.backTarget()) playSE('ui_cancel');
             this.back();
             return;
@@ -821,7 +823,7 @@ class ScreenManager {
         on('mpp-magic', () => this.openEquipFromPrep(true));
         on('mpp-ready', () => this.game.tavern && this.game.tavern.toggleReady());
         on('mpp-start', (el) => {
-            if (el.classList.contains('disabled')) { this.toast(this.game.tavern && this.game.tavern.party && this.game.tavern.party.kind === 'pvp' ? '2人とも準備完了になると、対戦開始できます' : '全員が準備完了になると、バトル開始できます'); return; }
+            if (el.classList.contains('disabled')) { const tp = this.game.tavern && this.game.tavern.party; this.toast(tp && tp.kind === 'pvp' ? (TavernScene.teamsOk(tp) ? 'みんなが準備完了になると、対戦開始できます' : 'チーム戦は、赤チームと青チームに1人以上ずつ座ってください（「設定変更」で席を変えられます）') : '全員が準備完了になると、バトル開始できます'); return; }
             if (this.game.tavern) this.game.tavern.startBattle();
         });
         on('mpp-back', () => this.game.tavern && this.game.tavern.backFromPrep());
@@ -829,6 +831,13 @@ class ScreenManager {
         // PvP の対戦の設定
         on('pvs-ok', () => this.game.tavern && this.game.tavern.confirmPvpRule());
         on('pvs-back', () => this.game.tavern && this.game.tavern.backFromPrep());
+        on('pvs-stage', () => this.openPvsPicker('stage'));
+        on('pvs-time-btn', () => this.openPvsPicker('tm'));
+        on('pvs-pt-btn', () => this.openPvsPicker('pt'));
+        on('pvs-pick-close', () => this.closePvsPicker());
+        for (const b of this.root.querySelectorAll('.pvs-mode-btn')) {
+            b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (this.busy) return; pressEffect(b); if (this.game.tavern) this.game.tavern.setMode(b.dataset.mode); });
+        }
         on('monster-ranking', () => this.go('ranking'));
         on('ranking-back', () => this.go('monster_select'));
         on('settings-back', () => (this.overlay ? this.closeSettingsOverlay(true) : this.go('main_menu')));
@@ -1290,24 +1299,30 @@ class ScreenManager {
         const field = fields[p.field] ? p.field : 'arena';
         const rule = PB && p.kind === 'pvp' ? PB.ruleFor(t, p) : null;
         set('mpp-sub', b ? `VS ${b.name}　─　${b.fieldName}　（推奨 Lv.${b.playerLevel || 1}）`
-            : `1対1の対戦　─　${fields[field].name}　（2人とも Lv.${PB ? PB.LEVEL : 10}・${rule ? PB.ruleText(rule) : '3分'}）`);
+            : `  ${PB ? PB.modeText(p.mode === 'team' ? 'team' : 'ffa', p.members.length) : 'PvP'}　─　${fields[field].name}　（みんな Lv.${PB ? PB.LEVEL : 10}・${rule ? PB.ruleText(rule) : '3分'}）`.trim());
         root.classList.toggle('pvp', p.kind === 'pvp');
         this.refreshMpFields(p, fields, field);
         const slots = this.$('mpp-slots');
-        const n = p.kind === 'pvp' ? 2 : 4;
+        const n = 4;
+        const pvp = p.kind === 'pvp';
+        // PvP：席の順（席が決まっていない人は、入った順に空いている所）。チーム戦は 1・2 が赤チーム、3・4 が青チーム
+        const order = pvp && PB ? PvpBattle.makeRoster(p.members.map(m => m.pid), p.members, p.mode) : null;
+        const memberAt = (i) => order ? p.members.find(m => { const r = order.find(x => x.pid === m.pid); return r && r.seat === i + 1; }) : p.members[i];
         const lv = b && b.playerLevel ? b.playerLevel : p.kind === 'pvp' && PB ? PB.LEVEL : 1;
         const magic = this.equipMagicList();
-        const key = JSON.stringify(p.members.map(m => [m.pid, m.ready, m.loadout, m.leader, m.name, m.gender]));
+        const key = JSON.stringify([p.mode, p.members.map(m => [m.pid, m.ready, m.loadout, m.leader, m.name, m.gender, m.seat])]);
         if (first || key !== this._mppKey) {
             this._mppKey = key;
             slots.innerHTML = '';
             this.mpPrepArts = [];
             for (let i = 0; i < n; i++) {
-                const m = p.members[i];
+                const m = memberAt(i);
                 const card = document.createElement('div');
-                card.className = 'mpp-card' + (m ? '' : ' empty') + (m && m.ready ? ' ready' : '') + (m && m.me ? ' me' : '');
+                card.className = 'mpp-card' + (m ? '' : ' empty') + (m && m.ready ? ' ready' : '') + (m && m.me ? ' me' : '') + (pvp ? ' seat' : '');
+                const seatTag = pvp && PB ? `<span class="mpp-seat">${p.mode === 'team' ? PB.TEAM_NAMES[i < 2 ? 'A' : 'B'] : `席${i + 1}`}</span>` : '';
+                if (pvp && PB) card.style.setProperty('--c', p.mode === 'team' ? PB.TEAM_COLORS[i < 2 ? 'A' : 'B'] : PB.SEAT_COLORS[i]);
                 if (!m) {
-                    card.innerHTML = '<div class="mpp-empty">空き</div>';
+                    card.innerHTML = seatTag + '<div class="mpp-empty">空き</div>';
                     slots.appendChild(card);
                     continue;
                 }
@@ -1316,7 +1331,7 @@ class ScreenManager {
                     const mg = magic.find(x => x.id === (lo.magic || [])[k]);
                     return `<span class="mpp-mg">${mg ? this.magicIcon(mg) : ''}</span>`;
                 }).join('');
-                card.innerHTML = `<canvas width="150" height="150"></canvas>
+                card.innerHTML = seatTag + `<canvas width="150" height="150"></canvas>
                     <div class="mpp-name"><i class="mpp-role ${m.leader ? 'leader' : ''}">★</i><b></b></div>
                     <dl class="mpp-info"><dt>レベル</dt><dd>Lv.${lv}</dd><dt>武器</dt><dd>ナイフ</dd><dt>魔道具</dt><dd>なし</dd></dl>
                     <div class="mpp-palette">${icons}</div>
@@ -1328,7 +1343,7 @@ class ScreenManager {
         }
         // ボタン
         const me = t.me;
-        const all = p.members.length >= 2 && p.members.every(m => m.ready);
+        const all = p.members.length >= 2 && p.members.every(m => m.ready) && (p.kind !== 'pvp' || TavernScene.teamsOk(p));
         const ready = this.$('mpp-ready');
         if (ready) { ready.textContent = me && me.ready ? '準備解除' : '準備完了'; ready.classList.toggle('on', !!(me && me.ready)); }
         const start = this.$('mpp-start');
@@ -1353,10 +1368,10 @@ class ScreenManager {
         const hint = this.$('mpp-hint');
         if (hint) {
             hint.textContent = p.leader_is_me
-                ? (all ? (p.kind === 'pvp' ? '2人とも準備完了！「対戦開始」で始まります' : '全員が準備完了！「バトル開始」で出発します')
-                    : (p.kind === 'pvp' ? 'フィールドを選んでください。2人とも準備完了になると対戦開始できます' : '全員の準備完了を待っています。装備を変えると準備完了は解除されます'))
+                ? (all ? (p.kind === 'pvp' ? 'みんな準備完了！「対戦開始」で始まります' : '全員が準備完了！「バトル開始」で出発します')
+                    : (p.kind === 'pvp' ? 'みんなが準備完了になると対戦開始できます（席・ステージ・ルールは「設定変更」で変えられます）' : '全員の準備完了を待っています。装備を変えると準備完了は解除されます'))
                 : (all ? (p.kind === 'pvp' ? 'リーダーが対戦を始めるのを待っています' : 'リーダーが出発するのを待っています')
-                    : (p.kind === 'pvp' ? 'フィールドはリーダーが選びます。装備を整えて「準備完了」を押してください' : '装備を整えて「準備完了」を押してください（装備を変えると解除されます）'));
+                    : '装備を整えて「準備完了」を押してください（装備を変えると解除されます）');
         }
         if (navChanged && this.current === 'mp_prep') {
             const keep = this.nav && this.nav.current;
@@ -1370,8 +1385,9 @@ class ScreenManager {
     refreshMpFields(p, fields, field) {
         const box = this.$('mpp-fields');
         if (!box) return;
-        box.hidden = p.kind !== 'pvp';
-        if (p.kind !== 'pvp') return;
+        // PvP のステージは、対戦の設定の画面で選ぶ（refreshPvpRule）。準備画面には出さない
+        box.hidden = true;
+        return;
         const key = `${field}|${p.leader_is_me ? 1 : 0}`;
         if (box.dataset.key === key) return;
         const firstBuild = !box.dataset.key;
@@ -1407,10 +1423,12 @@ class ScreenManager {
         }
     }
     
-    // PvP の対戦の設定：制限時間・何点先取（リーダーだけ押せる。もう1人は、選ばれた物が光るだけ）
+    // PvP の対戦の設定：席（4つ。自分で選ぶ）・対戦の形（個人戦 / チーム戦）・ステージ・制限時間・何点先取（リーダーが選ぶ）
     enterPvpRule() {
         const t = this.game.tavern;
         this._pvsKey = '';
+        this._pvsSeatKey = '';
+        this.closePvsPicker(true);
         this.refreshPvpRule(true);
         if (t) t.onEnterPvpRule();
     }
@@ -1422,46 +1440,190 @@ class ScreenManager {
         t.syncPvpCfg(p);
         const c = t.pvpCfg;
         const lead = !!p.leader_is_me;
-        const other = p.members.find(m => !m.me);
+        const mode = p.mode === 'team' ? 'team' : 'ffa';
+        const field = PB.FIELDS[p.field] ? p.field : 'arena';
+        const n = p.members.length;
         const set = (id, s) => { const el = this.$(id); if (el && el.textContent !== s) el.textContent = s; };
-        set('pvs-sub', `VS ${other ? other.name || '？' : '（相手を待っています）'}`);
-        set('pvs-hint', lead ? '制限時間と何点先取を選んで「決定」を押してください（次は フィールド・装備 を選ぶ準備画面です）'
-            : (c.got ? 'リーダーが対戦の設定を決めています…' : 'リーダーの設定を待っています…'));
-        const key = `${c.tm}|${c.pt}|${lead ? 1 : 0}|${c.got ? 1 : 0}`;
-        if (!first && this._pvsKey === key) return;
-        this._pvsKey = key;
-        const keep = this.nav && this.nav.current ? this.nav.current.dataset.pvs : null;
-        const build = (boxId, k, list, label) => {
-            const box = this.$(boxId);
-            if (!box) return;
-            box.innerHTML = '';
-            for (const v of list) {
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'ui-btn mpp-field pvs-opt' + (c[k] === v ? ' on' : '') + (lead ? '' : ' locked');
-                b.dataset.pvs = `${k}${v}`;
-                if (lead) b.dataset.nav = '';
-                b.textContent = label(v);
-                b.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    if (this.busy) return;
-                    pressEffect(b);
-                    if (this.game.tavern) this.game.tavern.setPvpRule(k, v);
-                });
-                box.appendChild(b);
-            }
-        };
-        build('pvs-time', 'tm', PB.RULE_TIMES, (v) => `${v}分`);
-        build('pvs-points', 'pt', PB.RULE_POINTS, (v) => `${v}点先取`);
+        set('pvs-sub', `${PB.modeText(mode, n)}　─　${n}人（4人まで）`);
+        const teamsOk = TavernScene.teamsOk(p);
+        set('pvs-hint', mode === 'team' && !teamsOk ? 'チーム戦：赤チーム（席1・2）と青チーム（席3・4）に、1人以上ずつ座ってください'
+            : lead ? '空いている席を押すと移れます。対戦の形・ステージ・制限時間・何点先取を決めて「決定」（次は装備の準備画面）'
+                : (c.got ? '空いている席を押すと、そこに座れます。設定はリーダーが決めます' : 'リーダーの設定を待っています…'));
+        // 席：変わった時だけ作り直す（キャラの絵は drawMpPrepArt が動かす）
+        let rebuilt = false;
+        const seatKey = JSON.stringify([mode, p.members.map(m => [m.pid, m.seat, m.leader, m.name, m.gender, m.me])]);
+        if (first || seatKey !== this._pvsSeatKey) {
+            this._pvsSeatKey = seatKey;
+            rebuilt = true;
+            this.buildPvsSeats(p, mode);
+        }
+        // 対戦の形・ステージ・制限時間・何点先取
+        for (const b of root.querySelectorAll('.pvs-mode-btn')) {
+            b.classList.toggle('on', b.dataset.mode === mode);
+            b.classList.toggle('locked', !lead);
+            b.toggleAttribute('data-nav', lead);
+        }
+        for (const id of ['pvs-stage', 'pvs-time-btn', 'pvs-pt-btn']) {
+            const b = this.$(id);
+            if (b) { b.classList.toggle('locked', !lead); b.toggleAttribute('data-nav', lead); }
+        }
+        const img = this.$('pvs-stage-img');
+        const src = PB.stageImage(field);
+        if (img && src && img.getAttribute('src') !== src) img.setAttribute('src', src);
+        set('pvs-stage-name', PB.FIELDS[field].name);
+        set('pvs-time-val', `${c.tm}分`);
+        set('pvs-pt-val', `${c.pt}点`);
         const ok = this.$('pvs-ok');
-        if (ok) { ok.hidden = !lead; ok.toggleAttribute('data-nav', lead); }
-        if (this.current === 'pvp_rule') {
+        const key = `${lead ? 1 : 0}|${c.got ? 1 : 0}`;
+        if (ok) { ok.hidden = !lead; ok.toggleAttribute('data-nav', lead); ok.classList.toggle('disabled', mode === 'team' && !teamsOk); }
+        if (this.pvsPicker) this.refreshPvsPicker();
+        if (this.current === 'pvp_rule' && !this.pvsPicker && (first || rebuilt || this._pvsKey !== key)) {
+            const keep = this.nav && this.nav.current;
+            const keepSeat = keep && keep.dataset.seat, keepId = keep && keep.id, keepMode = keep && keep.dataset.mode;
             this.nav = new UINav(root, 'grid');
-            const el = keep ? root.querySelector(`[data-pvs="${keep}"]`) : null;
+            const el = keepSeat ? root.querySelector(`.pvs-seat[data-seat="${keepSeat}"]`) : keepId ? this.$(keepId) : keepMode ? root.querySelector(`.pvs-mode-btn[data-mode="${keepMode}"]`) : null;
             const i = el ? this.nav.items.indexOf(el) : -1;
             if (i >= 0) this.nav.setIndex(i);
         }
-    }    drawMpPrepArt(dt) {
+        this._pvsKey = key;
+    }
+    
+    // 4つの席。チーム戦は 赤チーム（席1・2）VS 青チーム（席3・4）
+    buildPvsSeats(p, mode) {
+        const PB = window.PvpBattle, t = this.game.tavern;
+        const box = this.$('pvs-seats');
+        if (!box) return;
+        box.innerHTML = '';
+        box.classList.toggle('team', mode === 'team');
+        this.mpPrepArts = [];
+        const seat = (s) => {
+            const m = p.members.find(x => Number(x.seat) === s);
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pvs-seat' + (m ? ' taken' : ' empty') + (m && m.me ? ' me' : '');
+            b.dataset.seat = String(s);
+            b.dataset.nav = '';
+            b.style.setProperty('--c', mode === 'team' ? PB.TEAM_COLORS[s <= 2 ? 'A' : 'B'] : PB.SEAT_COLORS[s - 1]);
+            const tag = mode === 'team' ? `${s <= 2 ? '赤' : '青'}${s <= 2 ? s : s - 2}` : `${s}P`;
+            if (m) {
+                b.innerHTML = `<span class="pvs-seat-tag">${tag}</span><canvas width="120" height="120"></canvas>
+                    <span class="pvs-seat-name"><i class="mpp-role ${m.leader ? 'leader' : ''}">★</i><b></b></span>`;
+                b.querySelector('b').textContent = (m.name || '？') + (m.me ? '（あなた）' : '');
+                this.mpPrepArts.push({ canvas: b.querySelector('canvas'), gender: m.gender === 'female' ? 'female' : 'male', ready: false, t: s * 0.7 });
+            } else {
+                b.innerHTML = `<span class="pvs-seat-tag">${tag}</span><span class="pvs-seat-empty">空席</span><span class="pvs-seat-sit">ここに座る</span>`;
+            }
+            b.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (this.busy) return;
+                pressEffect(b);
+                if (!m) { if (t) t.setSeat(s); }
+                else if (!m.me) { playSE('ui_error'); this.toast('その席は、ほかの人が座っています'); }
+            });
+            return b;
+        };
+        if (mode === 'team') {
+            ['A', 'B'].forEach((team, i) => {
+                if (i === 1) { const vs = document.createElement('span'); vs.className = 'pvs-vs'; vs.textContent = 'VS'; box.appendChild(vs); }
+                const g = document.createElement('div');
+                g.className = 'pvs-team';
+                g.style.setProperty('--c', PB.TEAM_COLORS[team]);
+                const h = document.createElement('div');
+                h.className = 'pvs-team-name';
+                h.textContent = PB.TEAM_NAMES[team];
+                g.appendChild(h);
+                const row = document.createElement('div');
+                row.className = 'pvs-team-seats';
+                for (const s of team === 'A' ? [1, 2] : [3, 4]) row.appendChild(seat(s));
+                g.appendChild(row);
+                box.appendChild(g);
+            });
+        } else {
+            for (let s = 1; s <= 4; s++) box.appendChild(seat(s));
+        }
+    }
+    
+    // 選ぶ画面（kind：'stage' / 'tm' / 'pt'）。リーダーだけ
+    openPvsPicker(kind) {
+        const t = this.game.tavern, p = t && t.party;
+        if (!p || this.busy) return;
+        if (!p.leader_is_me) { playSE('ui_error'); this.toast(kind === 'stage' ? 'ステージはリーダーが選びます' : '対戦の設定はリーダーが決めます'); return; }
+        this.pvsPicker = kind;
+        this._pickKey = '';
+        const box = this.$('pvs-picker');
+        if (box) box.hidden = false;
+        const close = this.$('pvs-pick-close');
+        if (close) close.setAttribute('data-nav', '');
+        this.refreshPvsPicker(true);
+    }
+    refreshPvsPicker(first = false) {
+        const t = this.game.tavern, p = t && t.party, PB = window.PvpBattle;
+        const kind = this.pvsPicker;
+        if (!p || !kind || !PB) return;
+        const c = t.pvpCfg;
+        const cur = kind === 'stage' ? (PB.FIELDS[p.field] ? p.field : 'arena') : kind === 'tm' ? c.tm : c.pt;
+        const key = `${kind}|${cur}`;
+        if (!first && this._pickKey === key) return;
+        this._pickKey = key;
+        const T = { stage: 'ステージを選ぶ', tm: '制限時間を選ぶ', pt: '何点先取を選ぶ' };
+        const N = {
+            stage: '上から見た、ステージ全体の絵です',
+            tm: '時間切れの時は、点の多い方の勝ち（同じ点なら、残りHPの割合が多い方）',
+            pt: p.mode === 'team' ? 'チーム戦：相手のチームを全員倒すと、ラウンドの1点' : '個人戦：最後まで残った人が、ラウンドの1点'
+        };
+        const title = this.$('pvs-pick-title'), note = this.$('pvs-pick-note'), list = this.$('pvs-pick-list');
+        if (title) title.textContent = T[kind];
+        if (note) note.textContent = N[kind];
+        if (!list) return;
+        list.innerHTML = '';
+        list.className = kind === 'stage' ? 'stage' : 'opts';
+        const opts = kind === 'stage' ? Object.keys(PB.FIELDS) : kind === 'tm' ? PB.RULE_TIMES : PB.RULE_POINTS;
+        let focus = null;
+        for (const v of opts) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pvs-pick-opt' + (v === cur ? ' on' : '');
+            b.dataset.nav = '';
+            if (kind === 'stage') {
+                const f = PB.FIELDS[v];
+                b.innerHTML = `<img alt=""><b></b><small></small>`;
+                const src = PB.stageImage(v);
+                if (src) b.querySelector('img').src = src;
+                b.querySelector('b').textContent = f.name;
+                b.querySelector('small').textContent = `広さ：${f.size}　${f.note}`;
+            } else b.textContent = kind === 'tm' ? `${v}分` : `${v}点先取`;
+            b.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (this.busy) return;
+                pressEffect(b);
+                if (kind === 'stage') t.setField(v);
+                else t.setPvpRule(kind, v);
+                this.closePvsPicker(true);
+            });
+            if (v === cur) focus = b;
+            list.appendChild(b);
+        }
+        this.nav = new UINav(this.$('pvs-picker'), 'grid');
+        const i = focus ? this.nav.items.indexOf(focus) : -1;
+        if (i >= 0) this.nav.setIndex(i);
+    }
+    closePvsPicker(quiet = false) {
+        const box = this.$('pvs-picker');
+        const was = !!this.pvsPicker;
+        this.pvsPicker = null;
+        if (box) box.hidden = true;
+        const list = this.$('pvs-pick-list');
+        if (list) list.innerHTML = '';
+        const close = this.$('pvs-pick-close');
+        if (close) close.removeAttribute('data-nav');
+        if (!quiet && was) playSE('ui_cancel');
+        if (was && this.current === 'pvp_rule') {
+            this._pvsKey = '';
+            this.refreshPvpRule();
+        }
+    }
+    
+    drawMpPrepArt(dt) {
         for (const a of this.mpPrepArts || []) {
             a.t += dt;
             const g = a.canvas.getContext('2d');

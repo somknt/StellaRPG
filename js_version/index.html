@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1a1a2e">
     <!-- 版の番号（tools/bump_version.ps1 が書く。css・js の ?v= も同じ番号。js/updater.js が version.json と比べて、新しい版なら読み直す） -->
-    <meta name="app-version" content="202611261557">
+    <meta name="app-version" content="202611300148">
     <!-- ホーム画面に追加したとき、ブラウザのバーなしの全画面で起動する -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
-    <link rel="stylesheet" href="css/style.css?v=202611261557">
+    <link rel="stylesheet" href="css/style.css?v=202611300148">
 </head>
 <body data-state="loading">
     <!-- ゲーム画面（1280x720 で作り、端末の画面サイズに合わせて JS で拡大縮小する） -->
@@ -170,6 +170,8 @@
                     <span class="pvh-name" id="pvh-op-name"></span>
                     <div class="pvh-track"><div class="pvh-trail" id="pvh-op-trail"></div><div class="pvh-fill" id="pvh-op-fill"></div><span class="pvh-hp" id="pvh-op-hp"></span></div>
                 </div>
+                <!-- 3人以上・チーム戦：みんなの名前・点・HP の札（pvp_battle.js の buildBoard） -->
+                <div id="pvh-board"></div>
                 <small id="pvh-field"></small>
             </div>
             <!-- 観戦中（watch.js）：見ている人の名前・見る人を変える・観戦をやめる -->
@@ -596,22 +598,37 @@
                 </div>
             </div>
             
-            <!-- PvP の対戦の設定（2人が PvP の扉に入った後・準備画面の前。リーダーが決める。screens.js の refreshPvpRule・tavern.js の pvpCfg） -->
+            <!-- PvP の対戦の設定（みんなが PvP の扉に入った後・準備画面の前。screens.js の refreshPvpRule・tavern.js）
+                 席（4つ）：押すとその席に座る。チーム戦は 席1・2 が赤チーム、席3・4 が青チーム
+                 対戦の形・ステージ・制限時間・何点先取：リーダーが選ぶ（押すと選ぶ画面。ステージは全体の絵つき） -->
             <div class="screen" id="scr-pvprule">
                 <h2 class="screen-title">PvP 対戦の設定</h2>
                 <p id="pvs-sub"></p>
-                <div class="pvs-box">
-                    <div class="pvs-row"><span class="mpp-flabel">制限時間</span><div class="pvs-opts" id="pvs-time"></div></div>
-                    <div class="pvs-row"><span class="mpp-flabel">何点先取</span><div class="pvs-opts" id="pvs-points"></div></div>
-                    <p class="pvs-note">相手を倒すと1点。先に決めた点を取った方の勝ち（1点ごとに HP を戻して、最初の場所からやり直し）。<br>時間切れの時は、点の多い方の勝ち（同じ点なら、残りHPの割合が多い方）</p>
+                <div id="pvs-seats"></div>
+                <div id="pvs-row">
+                    <div class="pvs-mode" id="pvs-mode">
+                        <button class="ui-btn pvs-mode-btn" type="button" data-mode="ffa"><b>個人戦</b><small>みんなが敵</small></button>
+                        <button class="ui-btn pvs-mode-btn" type="button" data-mode="team"><b>チーム戦</b><small>2対2（赤・青）</small></button>
+                    </div>
+                    <button class="ui-btn pvs-set pvs-stage" id="pvs-stage" type="button"><img id="pvs-stage-img" alt=""><span><small>ステージ</small><b id="pvs-stage-name"></b></span></button>
+                    <button class="ui-btn pvs-set" id="pvs-time-btn" type="button"><span><small>制限時間</small><b id="pvs-time-val"></b></span></button>
+                    <button class="ui-btn pvs-set" id="pvs-pt-btn" type="button"><span><small>何点先取</small><b id="pvs-pt-val"></b></span></button>
                 </div>
                 <p id="pvs-hint"></p>
                 <div class="screen-buttons mpp-buttons">
                     <button class="menu-item ui-btn primary" id="pvs-ok" type="button" data-nav>決定</button>
                     <button class="menu-item ui-btn back" id="pvs-back" type="button" data-nav>戻る</button>
                 </div>
-            </div>
-            <div id="screen-toast"></div>
+                <!-- 選ぶ画面（ステージ・制限時間・何点先取） -->
+                <div id="pvs-picker" hidden>
+                    <div class="pvs-pick-panel">
+                        <h3 id="pvs-pick-title"></h3>
+                        <div id="pvs-pick-list"></div>
+                        <p id="pvs-pick-note"></p>
+                        <button class="menu-item ui-btn back" id="pvs-pick-close" type="button">閉じる</button>
+                    </div>
+                </div>
+            </div>            <div id="screen-toast"></div>
         </div>
         
         <!-- 星の酒場（マルチプレイのロビー）の画面の上の表示。tavern.js -->
@@ -750,46 +767,46 @@
     
     <!-- Scripts -->
     <!-- 新しい版が出たら読み直す（スマホで古いまま遊ばないように） -->
-    <script src="js/updater.js?v=202611261557"></script>
-    <script src="js/utils.js?v=202611261557"></script>
-    <script src="js/input.js?v=202611261557"></script>
-    <script src="js/sound.js?v=202611261557"></script>
-    <script src="js/assets.js?v=202611261557"></script>
-    <script src="js/character_select.js?v=202611261557"></script>
-    <script src="js/map_tileset.js?v=202611261557"></script>
-    <script src="js/player.js?v=202611261557"></script>
-    <script src="js/enemy.js?v=202611261557"></script>
-    <script src="js/magic.js?v=202611261557"></script>
-    <script src="js/damage_numbers.js?v=202611261557"></script>
-    <script src="js/map.js?v=202611261557"></script>
-    <script src="js/arena_map.js?v=202611261557"></script>
-    <script src="js/ruins_map.js?v=202611261557"></script>
-    <script src="js/battlefield_map.js?v=202611261557"></script>
-    <script src="js/tavern_map.js?v=202611261557"></script>
-    <script src="js/battle_mode.js?v=202611261557"></script>
-    <script src="js/online_config.js?v=202611261557"></script>
-    <script src="js/account.js?v=202611261557"></script>
+    <script src="js/updater.js?v=202611300148"></script>
+    <script src="js/utils.js?v=202611300148"></script>
+    <script src="js/input.js?v=202611300148"></script>
+    <script src="js/sound.js?v=202611300148"></script>
+    <script src="js/assets.js?v=202611300148"></script>
+    <script src="js/character_select.js?v=202611300148"></script>
+    <script src="js/map_tileset.js?v=202611300148"></script>
+    <script src="js/player.js?v=202611300148"></script>
+    <script src="js/enemy.js?v=202611300148"></script>
+    <script src="js/magic.js?v=202611300148"></script>
+    <script src="js/damage_numbers.js?v=202611300148"></script>
+    <script src="js/map.js?v=202611300148"></script>
+    <script src="js/arena_map.js?v=202611300148"></script>
+    <script src="js/ruins_map.js?v=202611300148"></script>
+    <script src="js/battlefield_map.js?v=202611300148"></script>
+    <script src="js/tavern_map.js?v=202611300148"></script>
+    <script src="js/battle_mode.js?v=202611300148"></script>
+    <script src="js/online_config.js?v=202611300148"></script>
+    <script src="js/account.js?v=202611300148"></script>
     <!-- マルチプレイの通信（supabase-js 2.118.0 を同じサーバーから読む・Realtime の WebSocket） -->
-    <script src="js/vendor/supabase.js?v=202611261557"></script>
-    <script src="js/net.js?v=202611261557"></script>
-    <script src="js/settings.js?v=202611261557"></script>
-    <script src="js/boss_data.js?v=202611261557"></script>
-    <script src="js/boss_ai.js?v=202611261557"></script>
-    <script src="js/golem_ai.js?v=202611261557"></script>
-    <script src="js/armor_ai.js?v=202611261557"></script>
-    <script src="js/battle_records.js?v=202611261557"></script>
-    <script src="js/boss_battle.js?v=202611261557"></script>
-    <script src="js/tavern.js?v=202611261557"></script>
-    <script src="js/mp_battle.js?v=202611261557"></script>
-    <script src="js/coop_down.js?v=202611261557"></script>
-    <script src="js/pvp_battle.js?v=202611261557"></script>
-    <script src="js/watch.js?v=202611261557"></script>
-    <script src="js/title_atlas.js?v=202611261557"></script>
-    <script src="js/screens.js?v=202611261557"></script>
-    <script src="js/minimap.js?v=202611261557"></script>
-    <script src="js/ui.js?v=202611261557"></script>
-    <script src="js/game.js?v=202611261557"></script>
-    <script src="js/touch_controls.js?v=202611261557"></script>
-    <script src="js/main.js?v=202611261557"></script>
+    <script src="js/vendor/supabase.js?v=202611300148"></script>
+    <script src="js/net.js?v=202611300148"></script>
+    <script src="js/settings.js?v=202611300148"></script>
+    <script src="js/boss_data.js?v=202611300148"></script>
+    <script src="js/boss_ai.js?v=202611300148"></script>
+    <script src="js/golem_ai.js?v=202611300148"></script>
+    <script src="js/armor_ai.js?v=202611300148"></script>
+    <script src="js/battle_records.js?v=202611300148"></script>
+    <script src="js/boss_battle.js?v=202611300148"></script>
+    <script src="js/tavern.js?v=202611300148"></script>
+    <script src="js/mp_battle.js?v=202611300148"></script>
+    <script src="js/coop_down.js?v=202611300148"></script>
+    <script src="js/pvp_battle.js?v=202611300148"></script>
+    <script src="js/watch.js?v=202611300148"></script>
+    <script src="js/title_atlas.js?v=202611300148"></script>
+    <script src="js/screens.js?v=202611300148"></script>
+    <script src="js/minimap.js?v=202611300148"></script>
+    <script src="js/ui.js?v=202611300148"></script>
+    <script src="js/game.js?v=202611300148"></script>
+    <script src="js/touch_controls.js?v=202611300148"></script>
+    <script src="js/main.js?v=202611300148"></script>
 </body>
 </html>

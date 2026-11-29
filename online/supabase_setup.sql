@@ -581,7 +581,7 @@ end $$;
 -- ==========================================================
 -- 酒場の中の動き（位置・向き・頭の上の印）と、戦いの中の動きは、Supabase の Realtime（broadcast・presence）で
 -- 端末どうしが送り合う（データベースには書かない）。ここには「みんなが同じ結果にならないといけない物」だけを置く
---   hk_parties       ：パーティー（クエストを受けた人がリーダー。協力プレイは 4人まで・PvP は 2人まで）
+--   hk_parties       ：パーティー（クエストを受けた人がリーダー。協力プレイも PvP も 4人まで）
 --   hk_party_members ：パーティーの人（扉に入ったか・準備完了か・装備）。1人が入れるパーティーは1つだけ
 --   hk_battles       ：始めた戦い（参加者・ボスの HP の倍率・始めた時刻・結果）。報酬はここから1回だけ配る
 --   hk_boss_rewards  ：ボスのバトルコインと、勝ちにできる最短の秒数（それより早い勝ちは報酬なし）
@@ -602,6 +602,8 @@ create table if not exists hk_private.hk_parties (
 alter table hk_private.hk_parties add column if not exists last_battle uuid;
 -- PvP のフィールド（'arena'：星の闘技場 / 'ruins'：古代星紋遺跡 / 'battlefield'：歴戦の跡地。準備画面でリーダーが選ぶ）
 alter table hk_private.hk_parties add column if not exists field text not null default 'arena';
+-- PvP の対戦の形（'ffa'：個人戦 / 'team'：チーム戦。席 1・2 が赤チーム、3・4 が青チーム。対戦の設定の画面でリーダーが選ぶ）
+alter table hk_private.hk_parties add column if not exists pvp_mode text not null default 'ffa';
 create table if not exists hk_private.hk_party_members (
     party_id   uuid not null references hk_private.hk_parties(id) on delete cascade,
     account_id uuid not null references hk_private.hk_accounts(id) on delete cascade,
@@ -613,6 +615,8 @@ create table if not exists hk_private.hk_party_members (
     primary key (party_id, account_id)
 );
 create unique index if not exists hk_party_members_account on hk_private.hk_party_members(account_id);
+-- PvP の席（1〜4。対戦の設定の画面で自分で選ぶ。チーム戦は 1・2 と 3・4 がチーム）
+alter table hk_private.hk_party_members add column if not exists seat smallint;
 create index if not exists hk_party_members_seen on hk_private.hk_party_members(seen_at);
 create table if not exists hk_private.hk_battles (
     id          uuid primary key default gen_random_uuid(),
@@ -653,8 +657,33 @@ $$;
 
 create or replace function hk_private.mp_cap(p_kind text)
 returns integer language sql immutable set search_path = '' as $$
-    select case when p_kind = 'pvp' then 2 else 4 end;
+    select 4;   -- 協力プレイも PvP も 4人まで
 $$;
+
+-- PvP の席：まだ席のない人・同じ席の人に、パーティーに入った順で、空いている席（1〜4）を決める
+create or replace function hk_private.mp_fix_seats(p_party uuid)
+returns void language plpgsql set search_path = '' as $$
+declare
+    m record;
+    v_used smallint[] := '{}';
+    v_s smallint;
+begin
+    -- 1回目：もう席がある人はそのまま（同じ席の時は、先に入った人）
+    for m in select account_id, seat from hk_private.hk_party_members where party_id = p_party order by joined_at loop
+        if m.seat between 1 and 4 and not (m.seat = any(v_used)) then
+            v_used := v_used || m.seat;
+        elsif m.seat is not null then
+            update hk_private.hk_party_members set seat = null where party_id = p_party and account_id = m.account_id;
+        end if;
+    end loop;
+    -- 2回目：席のない人に、空いているいちばん小さい席
+    for m in select account_id from hk_private.hk_party_members where party_id = p_party and seat is null order by joined_at loop
+        select s::smallint into v_s from generate_series(1, 4) s where not (s::smallint = any(v_used)) order by s limit 1;
+        exit when v_s is null;
+        update hk_private.hk_party_members set seat = v_s where party_id = p_party and account_id = m.account_id;
+        v_used := v_used || v_s;
+    end loop;
+end $$;
 
 -- 全員が扉に入った（かつ、募集を締め切った・満員）なら準備画面へ。2人より少ない時は進まない
 create or replace function hk_private.mp_try_prep(p_party uuid)
@@ -672,6 +701,9 @@ begin
     if n >= 2 and e = n and (p.closed or n >= hk_private.mp_cap(p.kind)) then
         update hk_private.hk_parties set status = 'prep', updated_at = now() where id = p_party;
         update hk_private.hk_party_members set ready = false where party_id = p_party;
+        if p.kind = 'pvp' then
+            perform hk_private.mp_fix_seats(p_party);
+        end if;
     end if;
 end $$;
 
@@ -755,7 +787,7 @@ begin
                    'pid', hk_private.mp_pid(a.id),
                    'name', coalesce(a.data->'profile'->>'name', ''),
                    'gender', case when a.data->'profile'->>'gender' = 'female' then 'female' else 'male' end,
-                   'entered', m.entered, 'ready', m.ready, 'loadout', m.loadout,
+                   'entered', m.entered, 'ready', m.ready, 'loadout', m.loadout, 'seat', m.seat,
                    'leader', a.id = p.leader_id, 'me', a.id = p_me) order by m.joined_at)
           into n, e, v_members
           from hk_private.hk_party_members m join hk_private.hk_accounts a on a.id = m.account_id
@@ -777,7 +809,7 @@ begin
                     'winner', case when b.winner_id is null then null else hk_private.mp_pid(b.winner_id) end);
             end if;
         end if;
-        v_party := jsonb_build_object('id', p.id, 'kind', p.kind, 'boss', p.boss_id, 'field', p.field, 'room', p.room, 'closed', p.closed,
+        v_party := jsonb_build_object('id', p.id, 'kind', p.kind, 'boss', p.boss_id, 'field', p.field, 'mode', p.pvp_mode, 'room', p.room, 'closed', p.closed,
             'status', p.status, 'leader_is_me', p.leader_id = p_me, 'leader', hk_private.mp_pid(p.leader_id),
             'cap', hk_private.mp_cap(p.kind), 'count', n, 'entered', e, 'all_entered', e = n,
             'members', v_members, 'battle', v_battle, 'last', v_last);
@@ -1041,7 +1073,7 @@ begin
     return hk_private.mp_view(v_me, true);
 end $$;
 
--- PvP の準備画面：リーダーだけがフィールドを選ぶ。変えたら、2人とも準備完了をやり直す（知らない所で戦わないように）
+-- PvP の対戦の設定の画面：リーダーだけがフィールドを選ぶ。変えたら、全員の準備完了をやり直す（知らない所で戦わないように）
 create or replace function public.hk_mp_field(p_token text, p_field text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -1078,8 +1110,82 @@ begin
     return hk_private.mp_view(v_me, true);
 end $$;
 
+-- PvP の対戦の設定の画面：自分の席を選ぶ（1〜4。空いている席だけ）。席が変わったら、全員の準備完了をやり直す（チームが変わるので）
+create or replace function public.hk_mp_seat(p_token text, p_seat integer)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+    v_me uuid := hk_private.session_account(p_token);
+    p hk_private.hk_parties;
+begin
+    if v_me is null then
+        return jsonb_build_object('ok', false, 'error', 'SESSION');
+    end if;
+    if hk_private.over_limit('mp_account', v_me::text) then
+        return jsonb_build_object('ok', false, 'error', 'RATE_LIMIT');
+    end if;
+    if p_seat is null or p_seat < 1 or p_seat > 4 then
+        return jsonb_build_object('ok', false, 'error', 'BAD_SEAT');
+    end if;
+    select * into p from hk_private.hk_parties
+    where id = (select party_id from hk_private.hk_party_members where account_id = v_me) for update;
+    if not found then
+        return jsonb_build_object('ok', false, 'error', 'NO_PARTY');
+    end if;
+    if p.kind <> 'pvp' then
+        return jsonb_build_object('ok', false, 'error', 'BAD_SEAT');
+    end if;
+    if p.status = 'battle' then
+        return jsonb_build_object('ok', false, 'error', 'BUSY');
+    end if;
+    if exists (select 1 from hk_private.hk_party_members where party_id = p.id and account_id <> v_me and seat = p_seat) then
+        return jsonb_build_object('ok', false, 'error', 'SEAT_TAKEN');
+    end if;
+    if exists (select 1 from hk_private.hk_party_members where account_id = v_me and seat is distinct from p_seat) then
+        update hk_private.hk_party_members set seat = p_seat where account_id = v_me;
+        update hk_private.hk_party_members set ready = false where party_id = p.id;
+        update hk_private.hk_parties set updated_at = now() where id = p.id;
+    end if;
+    return hk_private.mp_view(v_me, true);
+end $$;
+
+-- PvP の対戦の設定の画面：リーダーだけが、個人戦（'ffa'）かチーム戦（'team'）かを選ぶ。変えたら、全員の準備完了をやり直す
+create or replace function public.hk_mp_mode(p_token text, p_mode text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+    v_me uuid := hk_private.session_account(p_token);
+    p hk_private.hk_parties;
+begin
+    if v_me is null then
+        return jsonb_build_object('ok', false, 'error', 'SESSION');
+    end if;
+    if hk_private.over_limit('mp_account', v_me::text) then
+        return jsonb_build_object('ok', false, 'error', 'RATE_LIMIT');
+    end if;
+    if p_mode is null or p_mode not in ('ffa', 'team') then
+        return jsonb_build_object('ok', false, 'error', 'BAD_MODE');
+    end if;
+    select * into p from hk_private.hk_parties
+    where id = (select party_id from hk_private.hk_party_members where account_id = v_me) for update;
+    if not found then
+        return jsonb_build_object('ok', false, 'error', 'NO_PARTY');
+    end if;
+    if p.kind <> 'pvp' then
+        return jsonb_build_object('ok', false, 'error', 'BAD_MODE');
+    end if;
+    if p.leader_id <> v_me then
+        return jsonb_build_object('ok', false, 'error', 'NOT_LEADER');
+    end if;
+    if p.status = 'battle' then
+        return jsonb_build_object('ok', false, 'error', 'BUSY');
+    end if;
+    if p.pvp_mode is distinct from p_mode then
+        update hk_private.hk_parties set pvp_mode = p_mode, updated_at = now() where id = p.id;
+        update hk_private.hk_party_members set ready = false where party_id = p.id;
+    end if;
+    return hk_private.mp_view(v_me, true);
+end $$;
 -- リーダーだけ：バトル開始（全員が準備完了の時だけ）。参加者とボスの HP の倍率（2人 1.5・3人 2.0・4人 2.5）をここで決める
--- 戦いを動かす人（ホスト）はリーダー。PvP は2人そろった時だけ、選んだフィールドで（ボスの代わりに 'pvp:フィールド'）
+-- 戦いを動かす人（ホスト）はリーダー。PvP は 2〜4人で、選んだフィールドで（ボスの代わりに 'pvp:フィールド'）
 create or replace function public.hk_mp_start(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -1113,8 +1219,14 @@ begin
     if n < 2 then
         return jsonb_build_object('ok', false, 'error', 'NEED_TWO');
     end if;
-    if p.kind = 'pvp' and n <> 2 then
-        return jsonb_build_object('ok', false, 'error', 'NEED_TWO');
+    -- PvP：全員に席を決める。チーム戦は、2つのチーム（席 1・2 / 席 3・4）に1人以上ずついる時だけ
+    if p.kind = 'pvp' then
+        perform hk_private.mp_fix_seats(p.id);
+        if p.pvp_mode = 'team' and (
+            not exists (select 1 from hk_private.hk_party_members where party_id = p.id and seat in (1, 2))
+            or not exists (select 1 from hk_private.hk_party_members where party_id = p.id and seat in (3, 4))) then
+            return jsonb_build_object('ok', false, 'error', 'NEED_TEAMS');
+        end if;
     end if;
     insert into hk_private.hk_battles(party_id, boss_id, host_id, members, hp_mult)
     values (p.id, case when p.kind = 'pvp' then 'pvp:' || coalesce(p.field, 'arena') else p.boss_id end, v_me,
@@ -1158,12 +1270,13 @@ begin
         return hk_private.mp_view(v_me, false) || jsonb_build_object('reward', coalesce(b.reward, 0), 'result', b.result,
             'winner', case when b.winner_id is null then null else hk_private.mp_pid(b.winner_id) end);
     end if;
-    -- PvP：先に知らせた方の結果を使う（p_win = true：自分の勝ち / false：自分の負け / null：引き分け）。報酬はない
+    -- PvP：先に知らせた人の結果を使う（p_win = true：自分（のチーム）の勝ち / false：自分の負け / null：引き分け）。報酬はない
+    -- 3人以上で「負け」が先に届いた時は、勝った人は残さない（だれが勝ったかは、ゲームの画面で出す）
     if b.boss_id like 'pvp:%' then
         update hk_private.hk_battles
         set finished_at = now(), result = 'pvp', reward = 0,
             winner_id = case when p_win is null then null when p_win then v_me
-                             else (select x from unnest(b.members) x where x <> v_me limit 1) end
+                             when cardinality(b.members) = 2 then (select x from unnest(b.members) x where x <> v_me limit 1) end
         where id = b.id
         returning * into b;
         update hk_private.hk_parties set status = 'open', battle_id = null, last_battle = b.id, updated_at = now()
@@ -1235,6 +1348,8 @@ revoke all on function public.hk_mp_close(text, boolean) from public, anon, auth
 revoke all on function public.hk_mp_enter(text, boolean) from public, anon, authenticated;
 revoke all on function public.hk_mp_ready(text, boolean, jsonb) from public, anon, authenticated;
 revoke all on function public.hk_mp_field(text, text) from public, anon, authenticated;
+revoke all on function public.hk_mp_seat(text, integer) from public, anon, authenticated;
+revoke all on function public.hk_mp_mode(text, text) from public, anon, authenticated;
 revoke all on function public.hk_mp_start(text) from public, anon, authenticated;
 revoke all on function public.hk_mp_finish(text, uuid, boolean) from public, anon, authenticated;
 grant execute on function public.hk_mp_state(text, boolean) to anon, authenticated;
@@ -1246,6 +1361,8 @@ grant execute on function public.hk_mp_close(text, boolean) to anon, authenticat
 grant execute on function public.hk_mp_enter(text, boolean) to anon, authenticated;
 grant execute on function public.hk_mp_ready(text, boolean, jsonb) to anon, authenticated;
 grant execute on function public.hk_mp_field(text, text) to anon, authenticated;
+grant execute on function public.hk_mp_seat(text, integer) to anon, authenticated;
+grant execute on function public.hk_mp_mode(text, text) to anon, authenticated;
 grant execute on function public.hk_mp_start(text) to anon, authenticated;
 grant execute on function public.hk_mp_finish(text, uuid, boolean) to anon, authenticated;
 

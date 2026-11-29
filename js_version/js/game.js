@@ -149,6 +149,9 @@ class Game {
     // 戦いから離脱して、星の酒場へ（パーティーはそのまま）。ほかの人には「離脱した」と知らせる
     leaveOnline() {
         if (this.screens.busy || !(this.coop || this.pvp)) return;
+        // 酒場に戻った後、まだ続いている同じ戦いにもう一度入らないように（tavern.js の applyState）
+        const b = (this.coop || this.pvp).battle;
+        if (this.tavern && b) this.tavern.leftBattle = b.id;
         if (this.coop && this.coop.leave) this.coop.leave();
         if (this.pvp && this.pvp.forfeit) this.pvp.forfeit();
         this.leaveBattle('tavern');
@@ -680,7 +683,9 @@ class Game {
         // 協力プレイでダウン中（coop_down.js）：とてもゆっくり動けるだけ（攻撃・魔法・回避はできない。敵の攻撃には当たる）
         const coopDown = !!(coop && coop.isDown);
         // マルチプレイのメニュー・設定の画面を出している間（this.inputBlocked）も、操作できない（何も押していない）
-        const cine = watching || this.inputBlocked || !!(arena && battle && battle.isCinematic) || !!(coop && (coop.localDead || (this.player.isDead() && !coopDown)));
+        // PvP で倒れた：そのラウンドが終わるまで操作できない（ほかの人の戦いを見る。pvp_battle.js の updateCamera）
+        const pvpDown = !!(this.pvp && battle === this.pvp && !watching && this.player.isDead());
+        const cine = watching || this.inputBlocked || pvpDown || !!(arena && battle && battle.isCinematic) || !!(coop && (coop.localDead || (this.player.isDead() && !coopDown)));
         const noAct = cine || coopDown;
         if (cine) {
             this.attackBuffer = 0;
@@ -923,6 +928,8 @@ class Game {
             if (!this.watching) items.push({ sortY: this.player.position.y + this.player.drawSize * 0.4, draw: (ctx, c) => {
                 // 協力プレイでダウン・戦闘不能：倒れた姿（coop_down.js）
                 if (coop && coop.life !== 'alive') { coop.drawLying(ctx, c, this.player, coop.life === 'dead', coop.revive); return; }
+                // PvP で倒れた：うすく（次のラウンドまで）
+                if (this.pvp && this.activeBattle === this.pvp && this.player.isDead()) { ctx.save(); ctx.globalAlpha = 0.45; this.player.draw(ctx, c); ctx.restore(); return; }
                 this.player.draw(ctx, c);
             } });
             items.sort((a, b) => a.sortY - b.sortY);

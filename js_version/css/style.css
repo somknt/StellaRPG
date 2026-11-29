@@ -3207,3 +3207,166 @@ body.settings-open #touch-controls, body.online-menu #touch-controls { display: 
 #online-pause .ui-btn.danger.focused, #online-pause .ui-btn.danger:hover { background: linear-gradient(180deg, #d4553c, #8a2414); }
 /* 設定の画面：タイトルと「戻る・閉じる」のボタンが画面（720px）からはみ出さないように、少しだけ縮める */
 #scr-settings { gap: 6px; transform: scale(0.94); }
+
+/* ==========================================================
+   PvP の対戦の設定（2〜4人）：席・対戦の形・ステージ・制限時間・何点先取（screens.js の refreshPvpRule）
+   ========================================================== */
+#scr-pvprule { gap: 8px; }
+#pvs-seats { display: flex; align-items: stretch; gap: 14px; margin: 4px 0 2px; }
+.pvs-seat {
+    --c: #c9a24a;
+    position: relative;
+    width: 190px;
+    height: 226px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 26px 10px 10px;
+    font-family: inherit;
+    color: #f2eeff;
+    background: linear-gradient(180deg, rgba(20, 22, 60, 0.94), rgba(8, 10, 30, 0.94));
+    border: 3px solid var(--c);
+    border-radius: 8px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.2s;
+}
+.pvs-seat.empty { border-style: dashed; background: rgba(8, 10, 30, 0.6); }
+.pvs-seat.me { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 0 3px #ffd76a, 0 0 20px rgba(255, 215, 106, 0.55); }
+.pvs-seat.focused, .pvs-seat:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 18px var(--c); }
+.pvs-seat.me.focused, .pvs-seat.me:hover { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 3px #ffd76a, 0 0 22px var(--c); }
+.pvs-seat-tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 2px 0 3px;
+    font-size: 16px;
+    letter-spacing: 3px;
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+    background: var(--c);
+}
+.pvs-seat canvas { width: 120px; height: 120px; }
+.pvs-seat-name { display: flex; align-items: center; gap: 5px; max-width: 100%; font-size: 16px; }
+.pvs-seat-name b { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pvs-seat-empty { font-size: 24px; letter-spacing: 6px; color: rgba(220, 214, 250, 0.45); }
+.pvs-seat-sit {
+    margin-top: 10px;
+    padding: 5px 14px;
+    font-size: 15px;
+    color: #fff3d6;
+    border: 2px solid var(--c);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+}
+.pvs-seat.empty.focused .pvs-seat-sit, .pvs-seat.empty:hover .pvs-seat-sit { background: var(--c); color: #fff; }
+/* チーム戦：赤チーム（席1・2） VS 青チーム（席3・4） */
+.pvs-team { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 8px 8px; border: 2px solid var(--c); border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.pvs-team-name { font-size: 18px; letter-spacing: 4px; color: var(--c); text-shadow: 0 1px 2px #000, 0 0 8px var(--c); }
+.pvs-team-seats { display: flex; gap: 10px; }
+#pvs-seats.team .pvs-seat { width: 178px; height: 206px; }
+.pvs-vs, .pvb-vs { align-self: center; font-size: 34px; font-weight: bold; letter-spacing: 2px; color: #ffe08a; text-shadow: 0 0 10px rgba(255, 190, 80, 0.8), 0 2px 0 #6b3e10; }
+/* 対戦の形・ステージ・制限時間・何点先取 */
+#pvs-row { display: flex; align-items: stretch; gap: 12px; }
+.pvs-mode { display: flex; gap: 0; border: 2px solid rgba(201, 162, 74, 0.7); border-radius: 10px; overflow: hidden; }
+.pvs-mode-btn, .pvs-set {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 16px;
+    font-family: inherit;
+    color: #e8e2ff;
+    background: rgba(16, 18, 50, 0.92);
+    border: none;
+    cursor: pointer;
+}
+.pvs-mode-btn b, .pvs-set b { font-size: 19px; font-weight: normal; color: #fff3d6; }
+.pvs-mode-btn small, .pvs-set small { font-size: 12px; color: #c8c0e8; }
+.pvs-mode-btn + .pvs-mode-btn { border-left: 2px solid rgba(201, 162, 74, 0.5); }
+.pvs-mode-btn.on { background: linear-gradient(180deg, #ffc6d2, #e0607a); }
+.pvs-mode-btn.on b { color: #2a0a12; }
+.pvs-mode-btn.on small { color: #5a1a28; }
+.pvs-set { flex-direction: row; gap: 10px; min-width: 120px; border: 2px solid rgba(201, 162, 74, 0.7); border-radius: 10px; }
+.pvs-set > span { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.pvs-stage img { width: 96px; height: 64px; object-fit: cover; border: 1px solid rgba(255, 230, 160, 0.6); border-radius: 4px; background: #000; }
+.pvs-mode-btn.focused, .pvs-set.focused, .pvs-mode-btn:not(.locked):hover, .pvs-set:not(.locked):hover { outline: 2px solid #ffe08a; outline-offset: -2px; color: #fff7d0; }
+.pvs-mode-btn.locked, .pvs-set.locked { cursor: default; }
+.pvs-mode-btn.locked:not(.on) { opacity: 0.5; }
+#pvs-ok.disabled { opacity: 0.5; }
+/* 選ぶ画面（ステージは全体の絵つき） */
+#pvs-picker { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(4, 3, 14, 0.72); }
+#pvs-picker[hidden] { display: none; }
+.pvs-pick-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 26px 16px;
+    background: linear-gradient(180deg, rgba(26, 22, 62, 0.98), rgba(10, 10, 32, 0.98));
+    border: 3px solid #c9a24a;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+}
+#pvs-pick-title { margin: 0; font-size: 26px; font-weight: normal; letter-spacing: 6px; color: #ffd76a; }
+#pvs-pick-list { display: flex; gap: 14px; }
+#pvs-pick-note { margin: 0; font-size: 14px; color: #d8d2f0; }
+.pvs-pick-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 120px;
+    padding: 12px 16px;
+    font-family: inherit;
+    font-size: 22px;
+    color: #e8e2ff;
+    background: rgba(16, 18, 50, 0.9);
+    border: 2px solid rgba(201, 162, 74, 0.55);
+    border-radius: 10px;
+    cursor: pointer;
+}
+#pvs-pick-list.stage .pvs-pick-opt { width: 316px; padding: 8px 8px 10px; }
+.pvs-pick-opt img { width: 300px; height: 210px; object-fit: contain; background: #05040c; border-radius: 6px; }
+.pvs-pick-opt b { font-size: 20px; font-weight: normal; color: #fff3d6; }
+.pvs-pick-opt small { font-size: 13px; color: #c8c0e8; }
+.pvs-pick-opt.focused, .pvs-pick-opt:hover { border-color: #ffe08a; box-shadow: 0 0 16px rgba(255, 224, 138, 0.5); }
+.pvs-pick-opt.on { border-color: #ffe0e8; background: linear-gradient(180deg, rgba(224, 96, 122, 0.55), rgba(90, 20, 40, 0.9)); }
+body.touch .pvs-pick-opt { min-width: 130px; padding: 14px 16px; }
+body.touch .pvs-mode-btn, body.touch .pvs-set { padding: 9px 18px; }
+/* 準備画面（PvP）：席の色の札 */
+.mpp-card.seat { border-color: var(--c); padding-top: 30px; }
+.mpp-card.seat.ready { border-color: #6be08a; }
+.mpp-seat { position: absolute; top: 0; left: 0; right: 0; padding: 2px 0 3px; font-size: 15px; letter-spacing: 3px; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; background: var(--c); }
+
+/* ==========================================================
+   PvP（3人以上・チーム戦）：上のまん中の札（pvp_battle.js の buildBoard）
+   ========================================================== */
+#pvh-board { display: none; }
+#pvp-hud[data-mode="multi"] { width: 600px; }
+#pvp-hud[data-mode="multi"] .pvh-bar { display: none; }
+#pvp-hud[data-mode="multi"] .pvh-pts { visibility: hidden; }
+#pvp-hud[data-mode="multi"] #pvh-board { display: flex; align-items: stretch; justify-content: center; gap: 6px; }
+.pvb-chip { --c: #c9a24a; display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; max-width: 140px; padding: 2px 6px 4px; border-left: 4px solid var(--c); background: rgba(10, 6, 20, 0.6); border-radius: 4px; }
+.pvb-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff3dc; }
+.pvb-chip.me .pvb-name { color: #ffe9a0; }
+.pvb-pips { display: inline-flex; gap: 4px; min-height: 10px; padding-left: 1px; }
+.pvb-pips i { width: 8px; height: 8px; transform: rotate(45deg); border: 2px solid #c9a24a; background: rgba(0, 0, 0, 0.6); }
+.pvb-pips i.on { background: var(--c); border-color: #fff; box-shadow: 0 0 6px var(--c); }
+.pvb-hp { height: 6px; background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; overflow: hidden; }
+.pvb-hp i { display: block; height: 100%; width: 100%; background: var(--c); transition: width 0.12s; }
+.pvb-chip.down { opacity: 0.5; }
+.pvb-chip.gone { opacity: 0.25; }
+.pvb-chip.gone .pvb-name { text-decoration: line-through; }
+.pvb-team { --c: #c9a24a; display: flex; flex-direction: column; gap: 3px; flex: 1; padding: 3px 6px 5px; border: 2px solid var(--c); border-radius: 6px; background: rgba(10, 6, 20, 0.45); }
+.pvb-team.mine { box-shadow: 0 0 10px var(--c); }
+.pvb-thead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pvb-thead b { font-size: 13px; font-weight: normal; color: var(--c); text-shadow: 0 1px 2px #000; }
+.pvb-thead .pvb-pips i.on { background: var(--c); }
+.pvb-members { display: flex; gap: 4px; }
+.pvb-team .pvb-chip { max-width: none; border-left-width: 3px; }
+.pvb-vs { font-size: 20px; }
