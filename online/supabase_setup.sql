@@ -660,7 +660,8 @@ returns integer language sql immutable set search_path = '' as $$
     select 4;   -- 協力プレイも PvP も 4人まで
 $$;
 
--- PvP の席：まだ席のない人・同じ席の人に、パーティーに入った順で、空いている席（1〜4）を決める
+-- PvP の席：扉に入った人のうち、まだ席のない人・同じ席の人に、パーティーに入った順で空いている席（1〜4）を決める
+-- 空いていなければ観戦席（0。何人でも）。扉に入っていない人は席なし
 create or replace function hk_private.mp_fix_seats(p_party uuid)
 returns void language plpgsql set search_path = '' as $$
 declare
@@ -668,20 +669,25 @@ declare
     v_used smallint[] := '{}';
     v_s smallint;
 begin
-    -- 1回目：もう席がある人はそのまま（同じ席の時は、先に入った人）
-    for m in select account_id, seat from hk_private.hk_party_members where party_id = p_party order by joined_at loop
-        if m.seat between 1 and 4 and not (m.seat = any(v_used)) then
+    update hk_private.hk_party_members set seat = null where party_id = p_party and not entered and seat is not null;
+    -- 1回目：もう席がある人はそのまま（同じ席の時は、先に入った人。観戦席はそのまま）
+    for m in select account_id, seat from hk_private.hk_party_members where party_id = p_party and entered order by joined_at loop
+        if m.seat = 0 then
+            continue;
+        elsif m.seat between 1 and 4 and not (m.seat = any(v_used)) then
             v_used := v_used || m.seat;
         elsif m.seat is not null then
             update hk_private.hk_party_members set seat = null where party_id = p_party and account_id = m.account_id;
         end if;
     end loop;
-    -- 2回目：席のない人に、空いているいちばん小さい席
-    for m in select account_id from hk_private.hk_party_members where party_id = p_party and seat is null order by joined_at loop
+    -- 2回目：席のない人に、空いているいちばん小さい席（空いていなければ観戦席）
+    for m in select account_id from hk_private.hk_party_members where party_id = p_party and entered and seat is null order by joined_at loop
+        v_s := null;
         select s::smallint into v_s from generate_series(1, 4) s where not (s::smallint = any(v_used)) order by s limit 1;
-        exit when v_s is null;
-        update hk_private.hk_party_members set seat = v_s where party_id = p_party and account_id = m.account_id;
-        v_used := v_used || v_s;
+        update hk_private.hk_party_members set seat = coalesce(v_s, 0) where party_id = p_party and account_id = m.account_id;
+        if v_s is not null then
+            v_used := v_used || v_s;
+        end if;
     end loop;
 end $$;
 
@@ -695,6 +701,14 @@ declare
 begin
     select * into p from hk_private.hk_parties where id = p_party for update;
     if not found or p.status <> 'open' then
+        return;
+    end if;
+    -- PvP：だれかが扉に入ったら、すぐ対戦の設定の部屋（締め切らなくてよい。あとから参加した人も、扉に入ればそのまま入れる）
+    if p.kind = 'pvp' then
+        if exists (select 1 from hk_private.hk_party_members m where m.party_id = p_party and m.entered) then
+            update hk_private.hk_parties set status = 'prep', updated_at = now() where id = p_party;
+            perform hk_private.mp_fix_seats(p_party);
+        end if;
         return;
     end if;
     select count(*), count(*) filter (where m.entered) into n, e from hk_private.hk_party_members m where m.party_id = p_party;
@@ -729,7 +743,15 @@ begin
         set leader_id = (select m.account_id from hk_private.hk_party_members m where m.party_id = p_party order by m.joined_at limit 1)
         where id = p_party;
     end if;
-    if p.status = 'prep' then
+    if p.status = 'prep' and p.kind = 'pvp' then
+        -- PvP：部屋（扉の中）にだれもいなくなったら、酒場の募集にもどる。いる人は席を直す
+        update hk_private.hk_party_members set ready = false where party_id = p_party;
+        if not exists (select 1 from hk_private.hk_party_members where party_id = p_party and entered) then
+            update hk_private.hk_parties set status = 'open' where id = p_party;
+        else
+            perform hk_private.mp_fix_seats(p_party);
+        end if;
+    elsif p.status = 'prep' then
         update hk_private.hk_party_members set ready = false where party_id = p_party;
         if n < 2 then
             update hk_private.hk_parties set status = 'open' where id = p_party;
@@ -906,7 +928,8 @@ begin
     if not found then
         return jsonb_build_object('ok', false, 'error', 'GONE');
     end if;
-    if p.status <> 'open' or p.closed then
+    -- PvP は、対戦の設定の部屋にだれかがいる間（prep）も参加できる（締め切りはない）
+    if not (p.status = 'open' or (p.kind = 'pvp' and p.status = 'prep')) or (p.closed and p.kind <> 'pvp') then
         return jsonb_build_object('ok', false, 'error', 'CLOSED');
     end if;
     select count(*) into n from hk_private.hk_party_members where party_id = p_party;
@@ -1029,7 +1052,18 @@ begin
     if p.status = 'battle' then
         return jsonb_build_object('ok', false, 'error', 'BUSY');
     end if;
-    if p.status = 'prep' then
+    if p.status = 'prep' and p.kind = 'pvp' then
+        -- PvP：入る・出るのは自分だけ（ほかの人は部屋に残る）。顔ぶれが変わるので、みんなの準備完了はやり直し
+        update hk_private.hk_party_members set entered = coalesce(p_entered, false),
+            seat = case when coalesce(p_entered, false) then seat end where account_id = v_me;
+        update hk_private.hk_party_members set ready = false where party_id = p.id;
+        if not exists (select 1 from hk_private.hk_party_members where party_id = p.id and entered) then
+            update hk_private.hk_parties set status = 'open' where id = p.id;
+        else
+            perform hk_private.mp_fix_seats(p.id);
+        end if;
+        update hk_private.hk_parties set updated_at = now() where id = p.id;
+    elsif p.status = 'prep' then
         if not coalesce(p_entered, false) then
             -- 準備画面から1人が戻った：みんな酒場の扉の前に戻る（戻った人は扉の外）
             update hk_private.hk_parties set status = 'open', updated_at = now() where id = p.id;
@@ -1110,7 +1144,7 @@ begin
     return hk_private.mp_view(v_me, true);
 end $$;
 
--- PvP の対戦の設定の画面：自分の席を選ぶ（1〜4。空いている席だけ）。席が変わったら、全員の準備完了をやり直す（チームが変わるので）
+-- PvP の対戦の設定の画面：自分の席を選ぶ（1〜4 は空いている席だけ。0 は観戦席で、何人でも座れる）。席が変わったら、全員の準備完了をやり直す（チームが変わるので）
 create or replace function public.hk_mp_seat(p_token text, p_seat integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -1123,7 +1157,7 @@ begin
     if hk_private.over_limit('mp_account', v_me::text) then
         return jsonb_build_object('ok', false, 'error', 'RATE_LIMIT');
     end if;
-    if p_seat is null or p_seat < 1 or p_seat > 4 then
+    if p_seat is null or p_seat < 0 or p_seat > 4 then
         return jsonb_build_object('ok', false, 'error', 'BAD_SEAT');
     end if;
     select * into p from hk_private.hk_parties
@@ -1137,7 +1171,7 @@ begin
     if p.status = 'battle' then
         return jsonb_build_object('ok', false, 'error', 'BUSY');
     end if;
-    if exists (select 1 from hk_private.hk_party_members where party_id = p.id and account_id <> v_me and seat = p_seat) then
+    if p_seat > 0 and exists (select 1 from hk_private.hk_party_members where party_id = p.id and account_id <> v_me and seat = p_seat) then
         return jsonb_build_object('ok', false, 'error', 'SEAT_TAKEN');
     end if;
     if exists (select 1 from hk_private.hk_party_members where account_id = v_me and seat is distinct from p_seat) then
@@ -1212,16 +1246,20 @@ begin
     if p.status <> 'prep' then
         return jsonb_build_object('ok', false, 'error', 'NOT_PREP');
     end if;
-    select count(*), count(*) filter (where ready) into n, r from hk_private.hk_party_members where party_id = p.id;
+    -- PvP：戦うのは、扉に入って戦う席（1〜4）に座っている人だけ（観戦席の人は、戦いを見る）
+    if p.kind = 'pvp' then
+        perform hk_private.mp_fix_seats(p.id);
+    end if;
+    select count(*), count(*) filter (where ready) into n, r from hk_private.hk_party_members
+    where party_id = p.id and (p.kind <> 'pvp' or (entered and seat between 1 and 4));
     if r < n then
         return jsonb_build_object('ok', false, 'error', 'NOT_READY');
     end if;
     if n < 2 then
         return jsonb_build_object('ok', false, 'error', 'NEED_TWO');
     end if;
-    -- PvP：全員に席を決める。チーム戦は、2つのチーム（席 1・2 / 席 3・4）に1人以上ずついる時だけ
+    -- PvP のチーム戦は、2つのチーム（席 1・2 / 席 3・4）に1人以上ずついる時だけ
     if p.kind = 'pvp' then
-        perform hk_private.mp_fix_seats(p.id);
         if p.pvp_mode = 'team' and (
             not exists (select 1 from hk_private.hk_party_members where party_id = p.id and seat in (1, 2))
             or not exists (select 1 from hk_private.hk_party_members where party_id = p.id and seat in (3, 4))) then
@@ -1230,7 +1268,8 @@ begin
     end if;
     insert into hk_private.hk_battles(party_id, boss_id, host_id, members, hp_mult)
     values (p.id, case when p.kind = 'pvp' then 'pvp:' || coalesce(p.field, 'arena') else p.boss_id end, v_me,
-            (select array_agg(m.account_id order by m.joined_at) from hk_private.hk_party_members m where m.party_id = p.id),
+            (select array_agg(m.account_id order by m.joined_at) from hk_private.hk_party_members m
+             where m.party_id = p.id and (p.kind <> 'pvp' or (m.entered and m.seat between 1 and 4))),
             case when p.kind = 'pvp' then 1 when n = 2 then 2 when n = 3 then 3 when n = 4 then 4 else 1 end)
     returning id into v_b;
     update hk_private.hk_parties set status = 'battle', battle_id = v_b, updated_at = now() where id = p.id;

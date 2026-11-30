@@ -1307,10 +1307,10 @@ class ScreenManager {
         const pvp = p.kind === 'pvp';
         // PvP：席の順（席が決まっていない人は、入った順に空いている所）。チーム戦は 1・2 が赤チーム、3・4 が青チーム
         const order = pvp && PB ? PvpBattle.makeRoster(p.members.map(m => m.pid), p.members, p.mode) : null;
-        const memberAt = (i) => order ? p.members.find(m => { const r = order.find(x => x.pid === m.pid); return r && r.seat === i + 1; }) : p.members[i];
+        const memberAt = (i) => pvp ? p.members.find(m => m.entered && Number(m.seat) === i + 1) : p.members[i];
         const lv = b && b.playerLevel ? b.playerLevel : p.kind === 'pvp' && PB ? PB.LEVEL : 1;
         const magic = this.equipMagicList();
-        const key = JSON.stringify([p.mode, p.members.map(m => [m.pid, m.ready, m.loadout, m.leader, m.name, m.gender, m.seat])]);
+        const key = JSON.stringify([p.mode, p.members.map(m => [m.pid, m.ready, m.loadout, m.leader, m.name, m.gender, m.seat, m.entered])]);
         if (first || key !== this._mppKey) {
             this._mppKey = key;
             slots.innerHTML = '';
@@ -1343,7 +1343,9 @@ class ScreenManager {
         }
         // ボタン
         const me = t.me;
-        const all = p.members.length >= 2 && p.members.every(m => m.ready) && (p.kind !== 'pvp' || TavernScene.teamsOk(p));
+        // PvP は、戦う席の人だけ（観戦席の人は、準備完了にしなくてよい）
+        const fighters = p.kind === 'pvp' ? TavernScene.pvpFighters(p) : p.members;
+        const all = fighters.length >= 2 && fighters.every(m => m.ready) && (p.kind !== 'pvp' || TavernScene.teamsOk(p));
         const ready = this.$('mpp-ready');
         if (ready) { ready.textContent = me && me.ready ? '準備解除' : '準備完了'; ready.classList.toggle('on', !!(me && me.ready)); }
         const start = this.$('mpp-start');
@@ -1442,16 +1444,18 @@ class ScreenManager {
         const lead = !!p.leader_is_me;
         const mode = p.mode === 'team' ? 'team' : 'ffa';
         const field = PB.FIELDS[p.field] ? p.field : 'arena';
-        const n = p.members.length;
+        const fighters = TavernScene.pvpFighters(p);
+        const n = fighters.length, watchers = p.members.filter(m => m.entered && Number(m.seat) === 0).length;
         const set = (id, s) => { const el = this.$(id); if (el && el.textContent !== s) el.textContent = s; };
-        set('pvs-sub', `${PB.modeText(mode, n)}　─　${n}人（4人まで）`);
+        set('pvs-sub', `${PB.modeText(mode, n)}　─　戦う人 ${n}人${watchers ? `・観戦 ${watchers}人` : ''}（パーティー ${p.count}/4）`);
         const teamsOk = TavernScene.teamsOk(p);
         set('pvs-hint', mode === 'team' && !teamsOk ? 'チーム戦：赤チーム（席1・2）と青チーム（席3・4）に、1人以上ずつ座ってください'
-            : lead ? '空いている席を押すと移れます。対戦の形・ステージ・制限時間・何点先取を決めて「決定」（次は装備の準備画面）'
+            : n < 2 ? '戦う席に2人以上座ると、対戦できます。ほかの人は、酒場の PvP の扉に入ると、この部屋に来られます'
+            : lead ? '空いている席を押すと移れます。見るだけの人は、上の観戦席へ。決めたら「決定」（次は装備の準備画面）'
                 : (c.got ? '空いている席を押すと、そこに座れます。設定はリーダーが決めます' : 'リーダーの設定を待っています…'));
         // 席：変わった時だけ作り直す（キャラの絵は drawMpPrepArt が動かす）
         let rebuilt = false;
-        const seatKey = JSON.stringify([mode, p.members.map(m => [m.pid, m.seat, m.leader, m.name, m.gender, m.me])]);
+        const seatKey = JSON.stringify([mode, p.members.map(m => [m.pid, m.seat, m.entered, m.leader, m.name, m.gender, m.me])]);
         if (first || seatKey !== this._pvsSeatKey) {
             this._pvsSeatKey = seatKey;
             rebuilt = true;
@@ -1496,8 +1500,37 @@ class ScreenManager {
         box.innerHTML = '';
         box.classList.toggle('team', mode === 'team');
         this.mpPrepArts = [];
+        // 上：観戦席（戦わずに見る人。何人でも）
+        const wbox = this.$('pvs-watch');
+        if (wbox) {
+            const ws = p.members.filter(x => x.entered && Number(x.seat) === 0);
+            const me = p.members.find(x => x.me);
+            const meWatch = !!(me && Number(me.seat) === 0);
+            wbox.innerHTML = '<span class="pvs-watch-label">👁 観戦席</span><span class="pvs-watch-list"></span>';
+            const list = wbox.querySelector('.pvs-watch-list');
+            if (!ws.length) list.innerHTML = '<i class="pvs-watch-none">だれもいません（戦わずに見たい人は、ここに座ります）</i>';
+            for (const w of ws) {
+                const c = document.createElement('span');
+                c.className = 'pvs-watch-chip' + (w.me ? ' me' : '');
+                c.textContent = (w.leader ? '★' : '') + (w.name || '？') + (w.me ? '（あなた）' : '');
+                list.appendChild(c);
+            }
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pvs-watch-sit' + (meWatch ? ' on' : '');
+            b.id = 'pvs-watch-sit';
+            b.textContent = meWatch ? '観戦席に座っています' : '観戦席に座る';
+            if (!meWatch) b.dataset.nav = '';
+            b.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (this.busy || meWatch) return;
+                pressEffect(b);
+                if (t) t.setSeat(0);
+            });
+            wbox.appendChild(b);
+        }
         const seat = (s) => {
-            const m = p.members.find(x => Number(x.seat) === s);
+            const m = p.members.find(x => x.entered && Number(x.seat) === s);
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'pvs-seat' + (m ? ' taken' : ' empty') + (m && m.me ? ' me' : '');

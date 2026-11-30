@@ -351,12 +351,35 @@ class TavernScene {
         this.nav = new UINav(u.dialog, 'vertical');
     }
     
+    // 自分のパーティーの PvP を見られるか（自分は戦いに入っていない時。扉を調べた・観戦席に座っていた）
+    ownPvpWatchable(d) {
+        const p = this.party;
+        return !!(p && d && d.kind === 'pvp' && p.kind === 'pvp' && p.status === 'battle' && p.battle && !p.battle.members.includes(this.pid));
+    }
+    // 自分のパーティーの PvP を観戦する（知らせを待たずに、パーティーの様子から作る）
+    watchOwnPvp(p) {
+        if (!p || !p.battle) return;
+        this.watchedOwn = p.battle.id;
+        const ids = p.battle.members || [];
+        const info = {
+            p: p.id, b: p.battle.id, k: 'pvp', h: p.battle.host, own: true,
+            field: String(p.battle.boss || '').replace(/^pvp:/, '') || 'arena', mode: p.mode === 'team' ? 'team' : 'ffa',
+            rule: PvpBattle.ruleFor(this, p), at: Math.max(0, Math.min(3600, Number(p.battle.elapsed) || 0)),
+            members: ids.map(id => { const m = p.members.find(x => x.pid === id) || {}; return { pid: id, name: m.name || '？', gender: m.gender === 'female' ? 'female' : 'male', seat: Number(m.seat) || 0 }; })
+        };
+        if (!PvpBattle.FIELDS[info.field]) info.field = 'arena';
+        info.title = PvpBattle.modeText(info.mode, ids.length);
+        const screens = this.game.screens;
+        if (screens.current) { screens.equipReturn = null; screens.hideAll(); this.showScene(); }
+        this.startWatch(info);
+    }
+    
     startWatch(info) {
         const game = this.game;
-        if (this.party) { this.openView('walk'); this.toast('パーティーに入っている間は観戦できません'); return; }
+        if (this.party && !info.own) { this.openView('walk'); this.toast('パーティーに入っている間は観戦できません'); return; }
         if (game.coop || game.pvp || this._pvpStarting || game.screens.busy) return;   // 画面の切りかえの途中は待つ
         // まだ戦っているか（知らせが古くなっていないか）
-        if (!this.watchList(info.k).some(x => x.p === info.p)) { this.openView('walk'); this.toast('その戦いは終わったようです'); return; }
+        if (!info.own && !this.watchList(info.k).some(x => x.p === info.p)) { this.openView('walk'); this.toast('その戦いは終わったようです'); return; }
         const screens = game.screens;
         game.loadout = Account.normalizeLoadout(Account.loadout);
         game.playerName = Account.playerName;
@@ -553,14 +576,17 @@ class TavernScene {
         // 全員が扉に入った：準備画面へ
         const fighting = !!(this.game.coop || this.game.pvp || this._pvpStarting);
         this.syncPvpCfg(p);
-        if (p && p.status === 'prep' && !fighting && screens.current !== 'mp_prep' && screens.current !== 'pvp_rule' && screens.current !== 'equip' && !screens.busy) {
+        // PvP：扉に入った人だけが、対戦の設定の部屋へ（入っていない人は酒場のまま。扉に入ればあとからでも入れる）
+        const inRoom = !p || p.kind !== 'pvp' || !!(this.me && this.me.entered);
+        if (p && p.status === 'prep' && inRoom && !fighting && screens.current !== 'mp_prep' && screens.current !== 'pvp_rule' && screens.current !== 'equip' && !screens.busy) {
             this.openPrep();
         }
         // 準備画面のまま、だれかが戻った：酒場へ
-        if ((!p || p.status === 'open') && (screens.current === 'mp_prep' || screens.current === 'pvp_rule' || (screens.current === 'equip' && screens.equipReturn === 'mp_prep')) && !screens.busy) {
-            const msg = p ? 'パーティーの人が準備画面から戻りました' : 'パーティーがなくなりました';
+        if ((!p || p.status === 'open' || !inRoom) && (screens.current === 'mp_prep' || screens.current === 'pvp_rule' || (screens.current === 'equip' && screens.equipReturn === 'mp_prep')) && !screens.busy) {
+            // （PvP で自分が部屋を出た時は、知らせを出さない）
+            const msg = !inRoom ? '' : p ? 'パーティーの人が準備画面から戻りました' : 'パーティーがなくなりました';
             screens.equipReturn = null;
-            screens.transition(() => { this.showScene(); this.toast(msg); });
+            screens.transition(() => { this.showScene(); if (msg) this.toast(msg); });
         }
         // リーダーがバトル開始：みんなで戦いへ
         // （自分で離脱した戦い：leftBattle は、終わるまでもう一度入らない）
@@ -568,6 +594,15 @@ class TavernScene {
             if (p.kind === 'pvp') this.startPvp(p);
             else this.startCoop(p);
         }
+        // PvP の観戦席の人：戦いが始まったら、その戦いを見る
+        if (p && p.kind === 'pvp' && p.status === 'battle' && p.battle && !fighting && !p.battle.members.includes(r.pid) && this.me && this.me.entered
+            && Number(this.me.seat) === 0 && p.battle.id !== this.watchedOwn && !screens.busy) this.watchOwnPvp(p);
+        // PvP のリーダー：部屋の顔ぶれが変わった（入った・出た）時は、みんな対戦の設定にもどる（席を選び直せるように）
+        if (p && p.kind === 'pvp' && p.status === 'prep' && p.leader_is_me) {
+            const k = p.members.filter(m => m.entered).map(m => m.pid).sort().join(',');
+            if (this._roomKey && this._roomKey !== k && this.pvpCfg && this.pvpCfg.ok && inRoom && !screens.busy) this.reopenPvpRule();
+            this._roomKey = k;
+        } else this._roomKey = '';
         if (screens.current === 'mp_prep') screens.refreshMpPrep();
         if (screens.current === 'pvp_rule') screens.refreshPvpRule();
         this.refreshUI();
@@ -670,7 +705,7 @@ class TavernScene {
         if (this.party) { this.chooseCoop(); return; }
         const r = await this.act('hk_mp_create', { p_kind: 'pvp', p_room: this.room });
         if (!r) return;
-        this.masterSay(['対戦相手の募集を出しておいたよ。PvP は4人まで戦えるよ。', 'PvP の扉が開いた。みんなで扉に入りなさい。4人より少なく始める時は、募集を締め切ってね。']);
+        this.masterSay(['対戦相手の募集を出しておいたよ。PvP は4人まで参加できるよ。', 'PvP の扉に入ると、対戦の設定の部屋だよ。席やチームはそこで決めなさい。見るだけの人は、観戦席に座るといい。']);
         playSE('coin_get');
     }
     
@@ -776,6 +811,8 @@ class TavernScene {
         if ((p.mode || 'ffa') === mode) return;
         await this.act('hk_mp_mode', { p_mode: mode });   // 押した音は、ボタンの音（screens.js）
     }
+    // PvP で戦う人（扉に入って、戦う席 1〜4 に座っている人）
+    static pvpFighters(p) { return p ? p.members.filter(m => m.entered && Number(m.seat) >= 1 && Number(m.seat) <= 4) : []; }
     // チーム戦の時、2つのチームに1人以上ずついるか（いない時は始められない）
     static teamsOk(p) {
         if (!p || p.mode !== 'team') return true;
@@ -1024,7 +1061,7 @@ class TavernScene {
         if (f.kind === 'board') return '掲示板を見る';
         if (f.ref.kind === 'locked') return '調べる';
         if (this.doorOpenFor(f.ref)) return '扉に入る';
-        if (!this.party && this.watchList(f.ref.kind).length) return '観戦する';
+        if ((!this.party && this.watchList(f.ref.kind).length) || this.ownPvpWatchable(f.ref)) return '観戦する';
         return '調べる';
     }
     
@@ -1038,6 +1075,8 @@ class TavernScene {
         if (d.kind === 'locked') { this.toast('かたく閉ざされている……。（今後、新しいモードが追加される予定です）'); return; }
         if (this.doorOpenFor(d)) { this.enterDoor(true); return; }
         const p = this.party;
+        // 自分のパーティーの PvP（自分は戦っていない）：扉から観戦できる
+        if (this.ownPvpWatchable(d)) { this.watchOwnPvp(p); return; }
         // ほかのパーティーがこの扉の先で戦っている：観戦できる（パーティーに入っていない時だけ）
         if (this.watchList(d.kind).length) {
             if (!p) { this.openWatchList(d.kind); return; }
@@ -1049,7 +1088,8 @@ class TavernScene {
     }
     
     doorFor(p) { return p ? this.map.layers.doors.find(d => d.kind === p.kind) : null; }
-    doorOpenFor(d) { const p = this.party; return !!(p && p.kind === d.kind && p.status === 'open'); }
+    // PvP の扉は、対戦の設定の部屋にだれかがいる間（prep）も開いている
+    doorOpenFor(d) { const p = this.party; return !!(p && p.kind === d.kind && (p.status === 'open' || (p.kind === 'pvp' && p.status === 'prep' && !(this.me && this.me.entered)))); }
     
     // ---------- パネル ----------
     openView(v) {
@@ -1154,7 +1194,7 @@ class TavernScene {
             u.partyList.appendChild(li);
         }
         if (u.partyClose) {
-            u.partyClose.hidden = !p.leader_is_me || p.status !== 'open';
+            u.partyClose.hidden = !p.leader_is_me || p.status !== 'open' || p.kind === 'pvp';   // PvP は締め切らない（扉に入ればすぐ部屋）
             u.partyClose.textContent = p.closed ? '募集を再開' : '募集を締め切る';
         }
     }
@@ -1173,7 +1213,7 @@ class TavernScene {
             const row = document.createElement('div');
             row.className = 'tvb-row' + (q.id === myId ? ' mine' : '');
             const st = q.status === 'prep' ? '準備中' : q.status === 'battle' ? '戦闘中' : q.closed ? '締切' : q.count >= q.cap ? '満員' : '募集中';
-            const open = q.status === 'open' && !q.closed && q.count < q.cap;
+            const open = q.count < q.cap && (q.kind === 'pvp' ? q.status === 'open' || q.status === 'prep' : q.status === 'open' && !q.closed);
             const stars = b ? '★'.repeat(b.difficulty) + '☆'.repeat(Math.max(0, 3 - b.difficulty)) : '';
             row.innerHTML = `<div class="tvb-main"><b class="tvb-name"></b><span class="tvb-info"></span></div>
                 <div class="tvb-side"><span class="tvb-count">${q.count}/${q.cap}</span><span class="tvb-st ${open ? 'open' : ''}">${st}</span></div>`;
@@ -1216,7 +1256,7 @@ class TavernScene {
         else if (!p.closed && p.count < p.cap) t += p.leader_is_me ? '\n募集を締め切ると、準備画面へ進みます' : '\nリーダーが募集を締め切ると、準備画面へ進みます';
         u.wText.textContent = t;
         if (u.wClose) {
-            const show = p.leader_is_me && !p.closed && p.count < p.cap && p.count >= 2;
+            const show = p.leader_is_me && !p.closed && p.count < p.cap && p.kind === 'coop';
             u.wClose.hidden = !show;
             u.wClose.toggleAttribute('data-nav', show);
         }
@@ -1642,7 +1682,7 @@ class TavernScene {
             NOT_LEADER: 'リーダーだけができます',
             BUSY: '今はできません',
             NOT_READY: '全員が準備完了になるまで待ってください',
-            NEED_TWO: '2人以上そろうと出発できます',
+            NEED_TWO: '2人以上そろうと出発できます（PvP は、戦う席に2人以上）',
             NEED_TEAMS: 'チーム戦は、赤チームと青チームに1人以上ずつ座ってください',
             SEAT_TAKEN: 'その席は、ほかの人が座っています',
             BAD_SEAT: 'その席は選べません',

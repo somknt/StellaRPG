@@ -3370,3 +3370,38 @@ body.touch .pvs-mode-btn, body.touch .pvs-set { padding: 9px 18px; }
 .pvb-members { display: flex; gap: 4px; }
 .pvb-team .pvb-chip { max-width: none; border-left-width: 3px; }
 .pvb-vs { font-size: 20px; }
+/* PvP の対戦の設定：上の観戦席（戦わずに見る人。対戦が始まると観戦になる） */
+#pvs-watch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 640px;
+    max-width: 860px;
+    padding: 5px 8px 5px 14px;
+    background: rgba(10, 8, 30, 0.82);
+    border: 2px dashed rgba(190, 210, 255, 0.55);
+    border-radius: 10px;
+}
+.pvs-watch-label { flex: none; font-size: 16px; letter-spacing: 2px; color: #bfe0ff; }
+.pvs-watch-list { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pvs-watch-none { font-style: normal; font-size: 13px; color: rgba(220, 214, 250, 0.55); }
+.pvs-watch-chip { padding: 2px 10px; font-size: 14px; color: #eaf4ff; background: rgba(120, 160, 255, 0.2); border: 1px solid rgba(160, 200, 255, 0.6); border-radius: 12px; }
+.pvs-watch-chip.me { color: #ffe9a0; border-color: #ffd76a; }
+.pvs-watch-sit {
+    flex: none;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #eaf4ff;
+    background: rgba(60, 90, 170, 0.55);
+    border: 2px solid #9cc4ff;
+    border-radius: 16px;
+    cursor: pointer;
+}
+.pvs-watch-sit.focused, .pvs-watch-sit:not(.on):hover { background: #4f7fe0; color: #fff; }
+.pvs-watch-sit.on { cursor: default; color: #ffe9a0; border-color: #ffd76a; background: rgba(90, 70, 20, 0.5); }
+body.touch .pvs-watch-sit { padding: 9px 16px; }
+#scr-pvprule { gap: 6px; }
+.pvs-seat { height: 204px; padding-top: 24px; }
+.pvs-seat canvas { width: 108px; height: 108px; }
+#pvs-seats.team .pvs-seat { height: 190px; }
