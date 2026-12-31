@@ -8,7 +8,7 @@
 //   { questNot: { id: '状態' } } / { item: { id: 数 } }（その数以上持っている）/ { map: 'id' } / { any: [条件, ...] }（どれか）
 
 const StoryData = {
-    FILES: ['chapters', 'characters', 'quests', 'dialogues', 'events', 'maps', 'items', 'enemies', 'assets'],
+    FILES: ['chapters', 'characters', 'quests', 'dialogues', 'events', 'maps', 'items', 'enemies', 'assets', 'levels'],
     loaded: false,
     _promise: null,
     error: null,
@@ -47,7 +47,13 @@ const StoryData = {
         const e = this.events && this.events.events && this.events.events[id];
         return e || null;
     },
-    hint(id) { return (this.events && this.events.hints || {})[id] || null; }
+    hint(id) { return (this.events && this.events.hints || {})[id] || null; },
+    // ストーリーで、Lv から次のレベルまでに要る経験値（levels.json の toNext。表より上は最後の数）
+    expToNext(lv) {
+        const t = (this.levels && this.levels.toNext) || [];
+        if (!t.length) return 30 * lv + 10 * lv * (lv - 1);
+        return t[Math.min(t.length, Math.max(1, lv)) - 1];
+    }
 };
 
 const StoryAssets = {

@@ -187,6 +187,8 @@ class StoryScene {
         StoryAssets.start();
         // 主人公（ストーリーの進行から作る。バトルモードの装備・レベルは使わない）
         const p = new Player(st.x, st.y, st.hero.gender);
+        // 次のレベルまでの経験値は、ストーリーの表（data/story/levels.json）。バトルモードとは別
+        p.expNeed = (lv) => StoryData.expToNext(lv);
         p.setLevel(Math.max(1, st.level || 1));
         p.exp = Math.max(0, st.exp || 0);
         p.levelLocked = false;

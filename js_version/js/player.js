@@ -853,6 +853,8 @@ class Player {
             this.currentSP = this.maxSP;
             this.expToNext = levelData.requiredExp;
         }
+        // メインストーリー：次のレベルまでの経験値は、ストーリーの表（story_data.js の StoryData.expToNext）
+        if (this.expNeed) this.expToNext = this.expNeed(this.level);
         
         // レベルアップ効果音
         if (window.soundManager) {
@@ -875,7 +877,7 @@ class Player {
         this.defense = levelData.defense;
         this.maxSP = levelData.maxSP;
         this.currentSP = this.maxSP;
-        this.expToNext = levelData.requiredExp;
+        this.expToNext = this.expNeed ? this.expNeed(level) : levelData.requiredExp;
     }
     
     unlockStarPower(stage) {
