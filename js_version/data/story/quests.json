@@ -8,11 +8,11 @@
     },
     "main_002": {
       "name": "村の日常", "type": "main", "chapter": "ch1",
-      "desc": "ティウムの村を歩いて、村の人にあいさつしよう。メニューで持ち物と装備も確かめておこう。",
+      "desc": "ティウムの村を歩いて、村の人にあいさつしよう。左下のバッグを開いて、持ち物と装備も確かめておこう。",
       "objectives": [
         { "type": "talk", "npcs": ["chief", "shopkeeper", "farmer", "granny", "kid", "woodcutter", "girl"], "count": 3, "text": "村の人と話す" },
-        { "type": "flag", "flag": "menuItemsChecked", "text": "メニューで持ち物を見る" },
-        { "type": "flag", "flag": "menuEquipChecked", "text": "メニューで装備を見る" }
+        { "type": "flag", "flag": "menuItemsChecked", "text": "バッグで持ち物を見る" },
+        { "type": "flag", "flag": "menuEquipChecked", "text": "バッグで装備を見る" }
       ],
       "report": "emma", "reportEvent": "emma_errand", "reportText": "母さんのところへ戻る"
     },

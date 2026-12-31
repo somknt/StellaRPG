@@ -13,6 +13,7 @@
     "poses": ["sit", "lying", "hold"]
   },
   "cg": {
+    "dream": "cg/dream.png",
     "twin_moons": "cg/twin_moons.png",
     "war": "cg/war.png",
     "life_together": "cg/life_together.png",

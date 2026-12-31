@@ -1,0 +1,106 @@
+# 星の子：メインストーリーの曲のプロンプト（Suno・Udio など、音楽を作る AI 用）
+
+できた曲は `js_version/assets/sounds/bgm/<名前>.mp3` に置いてください（ogg・wav でもよい）。
+置くだけで、その場面で流れます。置いていない間は、下の「ない間」の曲が流れます（「静か」の時は音なし）。
+英語のプロンプトの方が、AI が言うことを聞きやすいです。下の英語の部分を、そのまま貼ってください。
+
+## 全部の曲に共通（ゲームの雰囲気をそろえるため、毎回いっしょに付ける）
+```
+fantasy RPG game soundtrack, warm and nostalgic, hand-crafted feel, gentle acoustic instruments, Celtic folk influence, subtle celestial/starry textures (celesta, glass harmonica, soft synth pads), no vocals, no lyrics, instrumental only, seamless loop
+```
+- 歌は入れません（instrumental only）。
+- くり返し流す曲は、終わりと始まりが自然につながるようにします（seamless loop）。
+- 長さは 1分30秒〜3分くらいがちょうどよいです。
+
+------------------------------------------------------------
+## いま使う曲（第1章まで）
+------------------------------------------------------------
+
+### 1. bgm_story_dream（序章の夢：真っ暗な森・だれかの声）　ない間：静か
+物語のいちばん最初です。真っ暗な中で、明かりがぼんやり見えて、だれかの声が遠くから聞こえます。最後に「生きて……」と聞こえて、目が覚めます。
+```
+dark ambient dreamscape, extremely soft and slow, distant muffled female humming far away (wordless, barely audible), deep reverb, soft drone, faint music-box melody that fades in and out, quiet forest night ambience, mysterious, sad and tender, feels like a half-remembered memory from infancy, 55 bpm, very sparse, no drums, instrumental, seamless loop
+```
+
+### 2. bgm_emma_house（エマの家：朝・あたたかい）　ない間：ティウムの曲
+母さんとの、いつもの朝です。いちばん安心できる場所の曲にします。
+```
+warm cozy morning at home, gentle acoustic guitar and soft flute, light glockenspiel, homely and loving, mother's kindness, peaceful everyday life in a small farming village, 80 bpm, soft and simple melody, fantasy RPG house theme, instrumental, seamless loop
+```
+
+### 3. bgm_tium（ティウム村：昼）　ない間：前からの村の曲（bgm_field）
+小さくて温かい農村。人が助け合って暮らしている、のどかな曲です。あとで悲しくなるので、ここは明るく。
+```
+peaceful pastoral village theme, bright and cheerful folk melody on fiddle and tin whistle, accordion and acoustic guitar accompaniment, light hand percussion, sunny fields and windmills, warm community, nostalgic hometown feeling, 96 bpm, fantasy RPG starting village, instrumental, seamless loop
+```
+
+### 4. bgm_tium_dusk（夕方の静かな村・森：不穏）　ない間：静か
+薬草を集めて帰る夕方。いつもと何かがちがう、静かすぎる村です。
+```
+uneasy dusk ambience, quiet and tense, low sustained strings, sparse piano notes with long silences, distant wind, faint unresolved harmony, the village is too quiet, something is wrong, slow 60 bpm, subtle heartbeat-like low pulse, no melody hook, fantasy RPG suspense, instrumental, seamless loop
+```
+
+### 5. bgm_tium_night（事件の後の夜：悲しみ）　ない間：静か
+母さんが亡くなった後の夜。村の人がなぐさめてくれる、手がかりを探す場面です。
+```
+somber night in a grieving village, solo cello and soft piano, slow and heavy, quiet sorrow, gentle string pad, faint night insects, sense of loss but also quiet determination slowly growing, 58 bpm, minor key, fantasy RPG sad theme, instrumental, seamless loop
+```
+
+### 6. bgm_herb_forest（薬草の森：はじめての戦いのあるフィールド）　ない間：前からの戦いの曲
+はじめて村の外へ出て、弱い魔物と戦う森です。冒険の始まりのわくわく感。
+```
+light adventurous forest field theme, upbeat but not intense, plucked strings and woodwinds, bouncy rhythm with frame drum and shaker, birdsong feeling, sunlight through leaves, first step of an adventure, 112 bpm, fantasy RPG field music, instrumental, seamless loop
+```
+
+### 7. bgm_twinmoon_forest（ツインムーンの森：神秘）　ない間：前からの村の曲
+光る花、月光蝶、大きな木、古い魔法陣がある森。なつかしくて、ふしぎな感じ。
+```
+mystical enchanted forest, shimmering celesta and harp arpeggios, airy choir pad without words, soft chimes like falling starlight, ancient and sacred atmosphere, gentle and nostalgic, glowing flowers and moonlight butterflies, 70 bpm, fantasy RPG mysterious forest, instrumental, seamless loop
+```
+
+### 8. bgm_story_sad（エマの最期）　ない間：静か
+母さんの最後の言葉の後に流れます。いちばん大事な悲しい場面です。
+```
+heartbreaking farewell theme, solo piano with soft strings swelling slowly, tender and loving melody, a mother's last words, tears and gratitude, very emotional but gentle, no drums, 62 bpm, fantasy RPG tragic scene, instrumental, seamless loop
+```
+
+### 9. bgm_story_resolve（復讐の決意・旅立ち）　ない間：静か
+手がかりを集めて、母さんを襲った者を探す決意をして、村を出る場面です。
+```
+quiet determination and departure, starts with lonely solo flute over soft strings, gradually builds with low drums and full strings, bittersweet, leaving hometown at dawn, grief turning into resolve, heroic but sad, 76 bpm, fantasy RPG journey begins, instrumental, seamless loop
+```
+
+### 10. jingle_chapter_end（章の終わり・1回だけ）　ない間：今の曲のまま
+「第1章 完」の画面で1回だけ流れます。10〜20秒で終わる短い曲です。
+```
+short chapter ending jingle, 15 seconds, gentle strings and piano with a soft celesta sparkle at the end, bittersweet and hopeful resolution, fantasy RPG chapter clear, instrumental, clean ending, no loop
+```
+
+------------------------------------------------------------
+## 物語の終わりの方で使う曲（まだ使わない。作っておける）
+------------------------------------------------------------
+
+### 11. bgm_story_memory（回想：明かされる過去）　ない間：静か
+物語の終わりの方で明かす、大事な回想の場面の曲です。序章の夢の曲（bgm_story_dream）と同じメロディを、はっきりした形で使うと、つながりが伝わります。
+```
+emotional flashback theme, the same gentle music-box motif as the opening dream now played clearly on piano and harp, warm strings, a forbidden love between two people from different worlds, twin moons night, tender, sacred and tragic, 66 bpm, fantasy RPG memory scene, instrumental, seamless loop
+```
+
+------------------------------------------------------------
+## これから作る地域の曲（第2章から。名前は案です。作った時に、ゲームのデータにつなぎます）
+------------------------------------------------------------
+| 名前（案） | 場所 | プロンプト |
+|---|---|---|
+| bgm_wentran | ウェントラン（風渡りの草原） | `wide open grassland adventure, sweeping wind, soaring fiddle melody, galloping rhythm, freedom and vast horizon, 120 bpm, fantasy RPG overworld field, instrumental, seamless loop` |
+| bgm_regia | レギーア（星灯りの王都） | `grand royal capital city, elegant orchestral waltz, harpsichord and brass, glittering magic-circle streetlights at night, prosperous but cold beneath the surface, 100 bpm, fantasy RPG castle town, instrumental, seamless loop` |
+| bgm_white_dawn | 白暁騎士団 | `solemn military order theme, marching snare, low brass and male choir pad without words, righteous yet oppressive, cold white armor, 92 bpm, fantasy RPG faction theme, instrumental, seamless loop` |
+| bgm_misty_forest | 霧深き古森（師匠との修行） | `foggy ancient forest training ground, slow koto-like plucks and bamboo flute, deep drone, meditative and mysterious, sensing hidden power, 72 bpm, fantasy RPG mentor theme, instrumental, seamless loop` |
+| bgm_star_mine | 星晶鉱山 | `industrial mining town, metallic percussion, steam and machinery rhythm, glowing crystals, hardworking people with hidden danger, 104 bpm, fantasy RPG mine dungeon, instrumental, seamless loop` |
+| bgm_stella_anti | ステラアンティ（古の星の遺跡） | `ancient alien ruins, otherworldly synth textures mixed with harp, echoing chimes, sacred geometry, lost civilization, 78 bpm, fantasy RPG ruins dungeon, instrumental, seamless loop` |
+| bgm_uramary | ウラマリー（潮風の港町） | `lively harbor town, sea shanty feel with accordion and mandolin, seagulls, salty breeze, 108 bpm, fantasy RPG port town, instrumental, seamless loop` |
+| bgm_lunamuremo | ルナムレモ（月影の離島） | `moonlit island, gentle waves, ethereal female choir pad without words, harp and soft bells, lonely and beautiful, 68 bpm, fantasy RPG island, instrumental, seamless loop` |
+| bgm_wizdezeel | ウィズデゼール（忘却の砂漠） | `vast forgotten desert, oud and frame drums, hot wind, buried ancient city, mysterious and lonely, 90 bpm, fantasy RPG desert, instrumental, seamless loop` |
+| bgm_argenz | アルゲンツ（白銀の雪原・歴戦の跡地） | `frozen battlefield, cold sparse piano and bowed strings, distant war drums like echoes, sorrow of old war, 70 bpm, fantasy RPG snowfield, instrumental, seamless loop` |
+| bgm_eclinigup | エクリニグプ（黒蝕の大地） | `corrupted dark land, distorted low drones, dissonant strings, creeping dread, unnatural purple crystals, 64 bpm, fantasy RPG corrupted area, instrumental, seamless loop` |
+| bgm_stellarox | ステラロクス（星の落下地） | `final destination, crashed starship ruins, epic orchestra with celestial synths and wordless choir, destiny and truth, 88 bpm, fantasy RPG final area, instrumental, seamless loop` |
+| bgm_story_battle | ストーリーの強い敵との戦い | `intense fantasy RPG battle, driving strings and taiko drums, heroic brass, 150 bpm, instrumental, seamless loop` |

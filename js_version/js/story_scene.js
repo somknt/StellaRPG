@@ -52,7 +52,7 @@ class StoryRunner {
             if (this.wait) {
                 this.wait.frame = this.scene.frame;
                 // 人が歩く・カメラが動く・暗くなる間は、会話の窓をかくす（前の文が残らないように）
-                if (['move', 'camera', 'time', 'fade', 'card', 'battle'].includes(this.wait.type)) this.scene.ui.hideDialog();
+                if (['move', 'camera', 'time', 'fade', 'card', 'battle', 'eyes'].includes(this.wait.type)) this.scene.ui.hideDialog();
                 return;
             }
         }
@@ -68,6 +68,9 @@ class StoryRunner {
             case 'card': W.t -= dt; if (W.t <= 0 || (this.skipping && W.t < W.total - 0.3)) { S.ui.showCard(null); return true; } return false;
             case 'move': return W.list.every(a => !a.target);
             case 'camera': return !S.camTween;
+            case 'eyes':
+                if (this.skipping && S.eyeTween) { S.eyeOpen = S.eyeTween.to; S.eyeTween = null; }
+                return !S.eyeTween;
             case 'battle': return S.spawned.every(e => !e.isAlive());
             case 'end': return !!W.ok;
         }
@@ -99,6 +102,9 @@ class StoryScene {
         this.time = 0;
         this.ui = new StoryUI(this);
         this.lightCanvas = null;
+        this.eyeOpen = 1;          // まぶた（0：閉じている〜1：開いている）。夢・目を覚ます場面（イベントの eyes）
+        this.eyeTween = null;
+        this.fog = null;           // 歩いた所だけ見える全体マップ（maps.json の fog）
     }
     
     // ---------- game.js から見た「戦い」の形（activeBattle） ----------
@@ -115,7 +121,7 @@ class StoryScene {
         const start = (StoryData.items && StoryData.items.start) || { items: {}, equip: {} };
         return {
             sv: 1, hero: { name: hero.name, gender: hero.gender === 'female' ? 'female' : 'male' },
-            chapter: 'prologue', map: 'twinmoon_forest', x: 1200, y: 1200, dir: 'down',
+            chapter: 'prologue', map: 'emma_house', x: 280, y: 445, dir: 'down',
             level: 1, exp: 0, hp: null, sp: null, starStage: 0, magic: [], slots: [null, null, null, null, null],
             equip: { weapon: null, shield: null, head: null, body: null, legs: null, ...start.equip },
             items: { ...start.items }, quests: {}, flags: {}, taken: {}, mapStates: {}, regions: [], tracked: null,
@@ -170,6 +176,9 @@ class StoryScene {
         this.cg = null;
         this.fade = null;
         this.fadeA = 0;
+        this.eyeOpen = 1;
+        this.eyeTween = null;
+        this.fog = null;
         this.playerVisible = true;
         this.eventActors.clear();
         game.activeBattle = this;
@@ -233,6 +242,7 @@ class StoryScene {
         const game = this.game, st = this.state, p = game.player;
         const mstate = st.mapStates[id] || def.state;
         const same = this.map && this.map.id === id;
+        this.storeFog();   // 前のマップの、歩いた所を覚えておく
         this.map = new StoryMap(def, id, mstate);
         this.map.storyCond = (w) => this.cond(w);
         game.map = this.map;
@@ -263,6 +273,7 @@ class StoryScene {
         game.camera.setBounds(this.map.W, this.map.H);
         game.camera.snapToTarget();
         this.camTween = null;
+        this.initFog();
         // 人
         if (!same || !opts.keepActors) this.eventActors.clear();
         this.buildActors();
@@ -369,7 +380,9 @@ class StoryScene {
             const text = this.fill(isNarr && c.n !== undefined ? c.n : (c.t || c.text || ''));
             const def = who ? StoryData.char(who) : null;
             const name = who ? this.fill((c.name || (def && def.name) || who)) : '';
-            this.ui.showLine({ who, name, text, face: c.f || c.face });
+            // だれかわからない声（夢）：名前・立ち絵なし。[ ] の中はほとんど聞こえない
+            const voice = !!(def && def.kind === 'voice');
+            this.ui.showLine({ who: voice ? null : who, name, text, face: c.f || c.face, voice, clear: !!c.clear, low: !!c.low });
             if (R.skipping) { this.ui.finishTyping(); return null; }
             this.lineWait = { type: 'line', ok: false };
             return this.lineWait;
@@ -389,6 +402,14 @@ class StoryScene {
                 return W;
             }
             case 'wait': return { type: 'time', t: c.t || 0.5 };
+            case 'eyes': {
+                // まぶたを開ける・閉じる（to：0＝閉じる〜1＝開ける / t：秒）
+                const to = Math.max(0, Math.min(1, Number(c.to) || 0));
+                const dur = R.skipping ? 0 : (c.t !== undefined ? c.t : 0.8);
+                if (dur <= 0) { this.eyeOpen = to; this.eyeTween = null; return null; }
+                this.eyeTween = { from: this.eyeOpen, to, t: 0, dur };
+                return c.wait === false ? null : { type: 'eyes' };
+            }
             case 'fade': {
                 const to = c.to === 'out' ? 1 : 0;
                 const dur = R.skipping ? 0 : (c.t !== undefined ? c.t : 0.6);
@@ -521,6 +542,8 @@ class StoryScene {
                 const ch = StoryData.chapter(c.id) || { no: '', title: '' };
                 const next = StoryData.chapters.chapters[StoryData.chapters.chapters.indexOf(ch) + 1];
                 this.save(false, true);
+                // 章の終わりの短い曲（ファイルを置いた時だけ。ない間は、今の曲のまま）
+                if (window.soundManager && soundManager.resolve && soundManager.resolve('jingle_chapter_end')) playBGM('jingle_chapter_end');
                 this.ui.showEnd({
                     title: `${ch.no}　${ch.title}　― 完 ―`,
                     text: next ? `${next.no}「${next.title}」は、今後追加予定です。ここまでの進行はセーブしました。` : 'ここまでの進行はセーブしました。'
@@ -598,6 +621,15 @@ class StoryScene {
             if (k >= 1) this.fade.done = true;
         }
         if (this.cg) this.cg.t += dt;
+        // まぶた
+        if (this.eyeTween) {
+            const T = this.eyeTween;
+            T.t += dt;
+            const k = Math.min(1, T.t / T.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+            this.eyeOpen = T.from + (T.to - T.from) * e;
+            if (k >= 1) this.eyeTween = null;
+        }
+        this.revealFog();
         // カメラの移動
         if (this.camTween) {
             const T = this.camTween;
@@ -1018,6 +1050,7 @@ class StoryScene {
     // ---------- セーブ ----------
     snapshot() {
         const st = this.state, p = this.game.player;
+        this.storeFog();
         if (p) {
             st.x = Math.round(p.position.x); st.y = Math.round(p.position.y); st.dir = p.direction;
             st.level = p.level; st.exp = Math.floor(p.exp);
@@ -1248,7 +1281,9 @@ class StoryScene {
     drawScreen(ctx) {
         const W = ctx.canvas.width, H = ctx.canvas.height;
         if (this.map && !this.cg) this.drawLighting(ctx, W, H);
-        if (this.cg) {
+        if (this.cg && this.cg.id === 'dream') {
+            this.drawDream(ctx, W, H);
+        } else if (this.cg) {
             const img = StoryAssets.get(`cg.${this.cg.id}`) || StoryArt.cg(this.cg.id);
             const k = 1 + Math.min(1, this.cg.t / 14) * 0.05;   // ゆっくり寄る
             const a = Math.min(1, this.cg.t / 0.6);
@@ -1260,9 +1295,169 @@ class StoryScene {
             ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
             ctx.restore();
         }
+        if (this.eyeOpen < 0.999) this.drawEyelids(ctx, W, H, this.eyeOpen);
         if (this.fadeA > 0) {
             ctx.save(); ctx.globalAlpha = Math.min(1, this.fadeA); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore();
         }
+    }
+    
+    // まぶた（上と下から黒い影。開いている所は目の形。ふちはぼかす）
+    drawEyelids(ctx, W, H, k) {
+        ctx.save();
+        ctx.fillStyle = '#000';
+        if (k <= 0.001) { ctx.fillRect(0, 0, W, H); ctx.restore(); return; }
+        const cy = H / 2, h = k * H * 0.62;   // まん中の開き（半分）
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 60;
+        for (const s of [-1, 1]) {
+            const edge = H * 0.5 * s;   // 上（-）・下（+）のはし
+            ctx.beginPath();
+            ctx.moveTo(-80, cy + edge * 2.2);
+            ctx.lineTo(W + 80, cy + edge * 2.2);
+            const side = h * (0.15 + 1.2 * k * k * k);   // 目じり（開くほど、はしも開く）
+            ctx.lineTo(W + 80, cy + s * side);
+            ctx.quadraticCurveTo(W / 2, cy + s * h * 2, -80, cy + s * side);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+        // ほとんど閉じている時は、全体も少し暗く
+        if (k < 0.5) { ctx.save(); ctx.globalAlpha = (0.5 - k) * 1.2; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    }
+    
+    // 序章の夢：主人公の目から見た、真っ暗な森。木の影と、ぼんやりにじむ明かりだけ（正式な絵 cg/dream.png があれば、それをぼかして使う）
+    drawDream(ctx, W, H) {
+        const t = this.cg.t;
+        if (!this._dream) {
+            // 木の影（下から上へのびる幹と、上の葉の影）を一度だけ描いて、何度かずらして重ねてぼかす
+            const [c, g] = StoryArt.canvas(W + 200, H + 200);
+            const rnd = storyRandom(404);
+            const sky = g.createRadialGradient((W + 200) / 2, (H + 200) * 0.35, 20, (W + 200) / 2, (H + 200) * 0.35, (W + 200) * 0.7);
+            sky.addColorStop(0, '#16223a'); sky.addColorStop(0.5, '#0a1020'); sky.addColorStop(1, '#03040a');
+            g.fillStyle = sky; g.fillRect(0, 0, W + 200, H + 200);
+            const shape = (gg) => {
+                gg.fillStyle = '#020306';
+                // 幹（下のはしから、まん中の上へ集まるように）
+                for (let i = 0; i < 9; i++) {
+                    const bx = (i / 8) * (W + 200), tx = (W + 200) / 2 + (bx - (W + 200) / 2) * 0.35, w = 40 + rnd() * 60;
+                    gg.beginPath(); gg.moveTo(bx - w, H + 220); gg.lineTo(bx + w, H + 220); gg.lineTo(tx + w * 0.2, -40); gg.lineTo(tx - w * 0.2, -40); gg.closePath(); gg.fill();
+                }
+                // 葉の影（まわりを囲む）
+                for (let i = 0; i < 46; i++) {
+                    const a = rnd() * Math.PI * 2, d = 0.55 + rnd() * 0.5;
+                    const x = (W + 200) / 2 + Math.cos(a) * (W + 200) * 0.55 * d, y = (H + 200) * 0.4 + Math.sin(a) * (H + 200) * 0.6 * d;
+                    gg.beginPath(); gg.arc(x, y, 80 + rnd() * 140, 0, Math.PI * 2); gg.fill();
+                }
+            };
+            const [s, sg] = StoryArt.canvas(W + 200, H + 200);
+            shape(sg);
+            for (let i = 0; i < 6; i++) { g.globalAlpha = 0.22; g.drawImage(s, Math.cos(i) * 14, Math.sin(i) * 14); }
+            g.globalAlpha = 1;
+            const lights = [];
+            for (let i = 0; i < 26; i++) lights.push({ x: rnd(), y: 0.15 + rnd() * 0.8, r: 18 + rnd() * 46, p: rnd() * 9, warm: false });
+            for (let i = 0; i < 6; i++) lights.push({ x: 0.1 + rnd() * 0.8, y: 0.62 + rnd() * 0.2, r: 26 + rnd() * 30, p: rnd() * 9, warm: true });
+            this._dream = { c, lights };
+        }
+        const D = this._dream;
+        ctx.save();
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        // 少しゆれる（ぼんやりした目線）
+        const sx = Math.sin(t * 0.37) * 18, sy = Math.cos(t * 0.29) * 12;
+        const img = StoryAssets.get('cg.dream');
+        const blur = 3 + 2 * Math.sin(t * 0.6);
+        if ('filter' in ctx) ctx.filter = `blur(${blur.toFixed(1)}px)`;
+        if (img) ctx.drawImage(img, -100 + sx, -100 + sy, W + 200, H + 200);
+        else ctx.drawImage(D.c, -100 + sx, -100 + sy);
+        if ('filter' in ctx) ctx.filter = 'none';
+        // にじんだ明かり（青白い花の光・遠くの暖かい火）
+        ctx.globalCompositeOperation = 'lighter';
+        for (const L of D.lights) {
+            const pulse = 0.55 + 0.45 * Math.sin(t * (L.warm ? 2.3 : 0.9) + L.p);
+            const x = L.x * W + sx * 1.4 + Math.sin(t * 0.25 + L.p) * (L.warm ? 30 : 14), y = L.y * H + sy * 1.4 + Math.cos(t * 0.3 + L.p) * 10;
+            const r = L.r * (1 + 0.12 * Math.sin(t + L.p));
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            const a = (L.warm ? 0.32 : 0.26) * pulse;
+            g.addColorStop(0, L.warm ? `rgba(255, 170, 80, ${a})` : `rgba(170, 215, 255, ${a})`);
+            g.addColorStop(0.45, L.warm ? `rgba(255, 120, 40, ${a * 0.5})` : `rgba(120, 170, 255, ${a * 0.45})`);
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        // まわりを暗く
+        const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.62);
+        v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.92)');
+        ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+    }
+    
+    // ---------- 歩いた所だけ見える全体マップ（fog）----------
+    // マップを StoryScene.FOG_CELL px の四角に分けて、主人公のまわり（fogRadius）に入った四角を「見た」にする
+    // 見た四角は、セーブの explored（マップごとに、ビットを base64 にした文字）に残す
+    initFog() {
+        const def = this.map.def;
+        this.fog = null;
+        if (!def.fog) return;
+        const C = StoryScene.FOG_CELL, cols = Math.ceil(this.map.W / C), rows = Math.ceil(this.map.H / C);
+        const bits = new Uint8Array(Math.ceil(cols * rows / 8));
+        const saved = this.state.explored && this.state.explored[this.map.id];
+        if (saved) {
+            try { const s = atob(saved); for (let i = 0; i < Math.min(s.length, bits.length); i++) bits[i] = s.charCodeAt(i); } catch (e) { /* こわれた物は使わない */ }
+        }
+        this.fog = { id: this.map.id, cols, rows, bits, canvas: null, dirty: true, changed: false };
+        this.revealFog();
+    }
+    
+    revealFog() {
+        const F = this.fog, p = this.game.player;
+        if (!F || !p || F.id !== (this.map && this.map.id) || !this.playerVisible) return;
+        const C = StoryScene.FOG_CELL, R = this.map.def.fogRadius || StoryScene.FOG_RADIUS;
+        const x0 = Math.max(0, Math.floor((p.position.x - R) / C)), x1 = Math.min(F.cols - 1, Math.floor((p.position.x + R) / C));
+        const y0 = Math.max(0, Math.floor((p.position.y - R) / C)), y1 = Math.min(F.rows - 1, Math.floor((p.position.y + R) / C));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+            const i = y * F.cols + x;
+            if (F.bits[i >> 3] & (1 << (i & 7))) continue;
+            if (Math.hypot((x + 0.5) * C - p.position.x, (y + 0.5) * C - p.position.y) > R) continue;
+            F.bits[i >> 3] |= 1 << (i & 7);
+            F.dirty = true; F.changed = true;
+        }
+    }
+    
+    explored(x, y) {
+        const F = this.fog;
+        if (!F) return true;
+        const C = StoryScene.FOG_CELL, cx = Math.floor(x / C), cy = Math.floor(y / C);
+        if (cx < 0 || cy < 0 || cx >= F.cols || cy >= F.rows) return false;
+        const i = cy * F.cols + cx;
+        return !!(F.bits[i >> 3] & (1 << (i & 7)));
+    }
+    
+    // セーブに入れる（マップを移る時・セーブの時）
+    storeFog() {
+        const F = this.fog;
+        if (!F || !this.state) return;
+        this.state.explored = this.state.explored || {};
+        let s = '';
+        for (const b of F.bits) s += String.fromCharCode(b);
+        this.state.explored[F.id] = btoa(s);
+        F.changed = false;
+    }
+    
+    // minimap.js から：見ていない所を暗くする小さな絵（1マス＝1px。ぼかして伸ばすので、ふちがやわらかい）
+    minimapFog(map) {
+        const F = this.fog;
+        if (!F || !this.map || map !== this.map || F.id !== this.map.id) return null;
+        if (F.dirty || !F.canvas) {
+            const [c, g] = F.canvas ? [F.canvas, F.canvas.getContext('2d')] : StoryArt.canvas(F.cols, F.rows);
+            const img = g.createImageData(F.cols, F.rows);
+            for (let i = 0; i < F.cols * F.rows; i++) {
+                const seen = F.bits[i >> 3] & (1 << (i & 7));
+                img.data[i * 4] = 8; img.data[i * 4 + 1] = 6; img.data[i * 4 + 2] = 20; img.data[i * 4 + 3] = seen ? 0 : 245;
+            }
+            g.putImageData(img, 0, 0);
+            F.canvas = c;
+            F.dirty = false;
+        }
+        return { canvas: F.canvas, cell: StoryScene.FOG_CELL };
     }
     
     drawLighting(ctx, W, H) {
@@ -1307,6 +1502,9 @@ class StoryScene {
         if (st === 'dawn') { ctx.save(); ctx.fillStyle = 'rgba(255, 190, 170, 0.12)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     }
 }
+
+StoryScene.FOG_CELL = 80;     // 歩いた所を覚える四角の大きさ（px）
+StoryScene.FOG_RADIUS = 330;  // 主人公のまわりの、見えるようになる広さ（px。maps.json の fogRadius で変えられる）
 
 window.StoryScene = StoryScene;
 window.StoryRunner = StoryRunner;

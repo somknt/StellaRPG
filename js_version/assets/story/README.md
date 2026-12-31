@@ -24,7 +24,11 @@
 
 `cg/<名前>.png`（1280×720）
 
-twin_moons（ツインムーンの夜空）, war（戦争）, life_together（二人の暮らし）, baby_born（誕生）, pursuers（追手）, hide_baby（大樹の根元）, emma_finds（エマが見つける）, emma_last（エマの最期）, chapter1_end
+dream（序章の夢・暗い森を見上げた景色。ゲームがぼかしとまぶたを重ねる）, emma_last（エマの最期）, chapter1_end
+
+物語の終わりの方の回想で使う（まだ使わない）：twin_moons（ツインムーンの夜空）, war（戦争）, life_together（二人の暮らし）, baby_born（誕生）, pursuers（追手）, hide_baby（大樹の根元）, emma_finds（エマが見つける）
+
+作るためのプロンプトは、`ChatGPT_メインストーリー素材プロンプト.txt`（いちばん上のフォルダ）にあります。
 
 ## マップの地面（マップ全体の1枚絵）
 

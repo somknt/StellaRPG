@@ -86,7 +86,9 @@
 | `choice` | 選ぶ物。`options: [{ text, goto, set }]` |
 | `label` / `goto` / `if` | 行き先の印・そこへ飛ぶ・条件で飛ぶ（`when`、`goto`、`else`） |
 | `end` / `run` | イベントを終わる・ほかのイベントを続けて行う |
+| `{ "s": "voice", "t": "[……]ごめん[……]ね" }` | だれかわからない声（夢）。名前・立ち絵なし、ぼんやりした字。`[ ]` の中はほとんど聞こえない。`clear: true` ははっきり大きく、`low: true` は遠くの低い声 |
 | `wait` / `fade` | 待つ（`t` 秒）・暗くする（`to: out`）／明るくする（`to: in`） |
+| `eyes` | まぶた（`to`：0＝閉じる〜1＝開く・`t`：秒）。目を覚ます場面・夢 |
 | `map` / `place` | マップを移る（`id`・`spawn`・`at`）・主人公を置き直す |
 | `move` / `face` | 人・主人公を歩かせる（`actor`・`to`・`speed`・`wait`）・向きを変える |
 | `actor` | イベントの人を出す・消す・変える（`char`・`at`・`pose`：stand / sit / lying / hold・`hide`・`set`） |
@@ -152,6 +154,30 @@
   - バトルモードのレベル（ボスごとに固定）・装備（魔法パレット）・コインは、ストーリーに影響しません。
   - ストーリーの進行も、バトルモードに影響しません。
 - PC とスマホで交互に遊んだ時は、あとに保存した方が残ります。
+
+## 全体マップ（右上）
+
+- 村・家の中は、前のまま全部見えます。
+- `maps.json` で `fog: true` のマップ（薬草の森・ツインムーンの森。これから作るフィールドも）は、歩いた所だけ見えます。まだ行っていない所は暗く、敵もかくれます。
+- 主人公のまわり 330px（`fogRadius` で変えられる）に入った 80px の四角を「見た」にして、セーブの `explored` に残します。
+
+## 曲
+
+`音楽プロンプト_メインストーリー.txt` に、曲の名前と作るためのプロンプトがあります。`js_version/assets/sounds/bgm/` に置くと流れます。
+
+| 名前 | 場面 | ない間 |
+|---|---|---|
+| bgm_story_dream | 序章の夢 | 静か |
+| bgm_emma_house | エマの家（朝） | bgm_tium |
+| bgm_tium | ティウム（昼） | bgm_field |
+| bgm_tium_dusk | 夕方の村・森 | 静か |
+| bgm_tium_night | 事件の後の夜・荒らされた家 | 静か |
+| bgm_herb_forest | 薬草の森 | bgm_battle |
+| bgm_twinmoon_forest | ツインムーンの森 | bgm_field |
+| bgm_story_sad | エマの最期 | 静か |
+| bgm_story_resolve | 復讐の決意・旅立ち | 静か |
+| bgm_story_memory | 回想（物語の終わりの方） | 静か |
+| jingle_chapter_end | 章の終わり（1回だけ） | 今の曲のまま |
 
 ## 正式な絵の差しかえ
 

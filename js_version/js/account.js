@@ -194,6 +194,9 @@ const Account = {
         put(s.flags, o.flags, 600, v => (v ? true : undefined));
         put(s.taken, o.taken, 600, v => (v ? 1 : undefined));
         put(s.mapStates, o.mapStates, 100, v => (typeof v === 'string' && /^[a-z_]{1,24}$/.test(v) ? v : undefined));
+        // 全体マップの、歩いた所（マップごと。ビットを base64 にした文字）
+        o.explored = {};
+        put(s.explored, o.explored, 60, v => (typeof v === 'string' && /^[A-Za-z0-9+/=]{1,3000}$/.test(v) ? v : undefined));
         put(s.quests, o.quests, 200, v => {
             if (!v || !this.STORY_STATES.includes(v.s)) return undefined;
             const n = {};

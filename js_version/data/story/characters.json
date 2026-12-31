@@ -14,6 +14,7 @@
       "name": "レオン", "kind": "human", "portrait": "portrait.leon", "sprite": "actor.leon",
       "look": { "skin": "#e9c29c", "hair": "#3a2a1e", "hairStyle": "short", "cloth": "#8b9099", "cape": "#7a2e2e", "eye": "#3a4a6a", "sword": true }
     },
+    "voice": { "name": "", "kind": "voice", "note": "夢の中の、だれかわからない声（序章）。名前・立ち絵は出さない" },
     "baby": { "name": "赤ん坊", "kind": "baby", "sprite": "actor.baby", "look": { "cloth": "#e8e0f4", "skin": "#f6d8c4" } },
     "chief": {
       "name": "村長", "kind": "human", "portrait": "portrait.chief", "sprite": "actor.chief",

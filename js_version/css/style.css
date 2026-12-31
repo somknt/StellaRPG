@@ -3887,3 +3887,23 @@ body.touch #std-text { font-size: 28px; }
 .stmq-detail.active .stmq-state, .stmq-detail.achieved .stmq-state { background: #4a7ad8; color: #fff; }
 /* メインストーリーの最初の画面：「はじめから」の確かめは、押した時だけ出す（出している間は上の画面をかくす） */
 #scr-story .menu-panel[hidden] { display: none !important; }
+
+/* 夢の中の、だれかわからない声（序章）：窓の枠を出さず、ぼんやりした字。[ ] の所はほとんど見えない（聞こえない） */
+#st-dialog.voice #std-box { background: none; border-color: transparent; box-shadow: none; padding-left: 60px; padding-right: 60px; text-align: center; bottom: 120px; }
+#st-dialog.voice #std-text {
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: rgba(214, 226, 255, 0.82);
+    text-shadow: 0 0 10px rgba(150, 180, 255, 0.55), 0 0 2px #000;
+    filter: blur(0.7px);
+    animation: st-voice 2.4s ease-in-out infinite;
+}
+#st-dialog.voice #std-text .faint { opacity: 0.12; filter: blur(2.5px); }
+#st-dialog.voice-low #std-text { color: rgba(255, 214, 180, 0.7); text-shadow: 0 0 10px rgba(255, 150, 90, 0.45), 0 0 2px #000; font-size: 24px; }
+#st-dialog.voice-clear #std-text { font-size: 40px; letter-spacing: 10px; color: #f4f6ff; filter: none; text-shadow: 0 0 18px rgba(190, 215, 255, 0.85), 0 0 3px #000; animation: st-voice-clear 3s ease-out both; }
+#st-dialog.voice #std-next { color: rgba(214, 226, 255, 0.5); }
+#st-dialog.voice .std-tools .ui-btn { opacity: 0.55; }
+@keyframes st-voice { 0%, 100% { opacity: 0.85; } 35% { opacity: 0.5; } 55% { opacity: 0.95; } 70% { opacity: 0.65; } }
+@keyframes st-voice-clear { from { opacity: 0; letter-spacing: 22px; } to { opacity: 1; letter-spacing: 10px; } }
+body.touch #st-dialog.voice #std-text { font-size: 32px; }
+body.touch #st-dialog.voice-clear #std-text { font-size: 44px; }

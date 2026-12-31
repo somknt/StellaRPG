@@ -622,6 +622,18 @@ SoundManager.LIST = [
     { key: 'bgm_boss_golem_p3', bgm: true, label: '魔道ゴーレム戦・第3形態（HP25%以下）', fallback: 'bgm_boss_golem_p2', volume: 1.0, start: 1.95 }, // ★ 魔道ゴーレムBGM第三形態
     { key: 'bgm_battle',     bgm: true, label: 'フリーバトル（スライム・ウサギ）', fallback: 'bgm_boss' },
     { key: 'bgm_field',      bgm: true, label: '村・フィールド（ストーリー用）', fallback: 'bgm_title' },
+    // ===== メインストーリーの曲（音楽プロンプト_メインストーリー.txt）。置いていない間は fallback の曲、fallback がない曲は静か =====
+    { key: 'bgm_story_dream',     bgm: true, label: 'ストーリー：序章の夢（真っ暗な森・だれかの声）' },
+    { key: 'bgm_emma_house',      bgm: true, label: 'ストーリー：エマの家（朝・あたたかい）', fallback: 'bgm_tium' },
+    { key: 'bgm_tium',            bgm: true, label: 'ストーリー：ティウム村（昼）', fallback: 'bgm_field' },
+    { key: 'bgm_tium_dusk',       bgm: true, label: 'ストーリー：夕方の静かな村・森（不穏）' },
+    { key: 'bgm_tium_night',      bgm: true, label: 'ストーリー：事件の後の夜（悲しみ）' },
+    { key: 'bgm_herb_forest',     bgm: true, label: 'ストーリー：薬草の森（戦いのあるフィールド）', fallback: 'bgm_battle' },
+    { key: 'bgm_twinmoon_forest', bgm: true, label: 'ストーリー：ツインムーンの森（神秘）', fallback: 'bgm_field' },
+    { key: 'bgm_story_sad',       bgm: true, label: 'ストーリー：エマの最期' },
+    { key: 'bgm_story_resolve',   bgm: true, label: 'ストーリー：復讐の決意・旅立ち' },
+    { key: 'bgm_story_memory',    bgm: true, label: 'ストーリー：回想（物語の終わりの方で明かす過去）' },
+    { key: 'jingle_chapter_end',  bgm: true, label: 'ストーリー：章の終わり（1回だけ）', loop: false, volume: 0.9 },
     { key: 'jingle_victory', bgm: true, label: '勝利（GAME CLEAR。1回だけ流れる短い曲）', loop: false, volume: 0.9 },   // ★ jingle_12（オルガン）
     { key: 'jingle_defeat',  bgm: true, label: '敗北（GAME OVER。1回だけ流れる短い曲）', loop: false, volume: 0.9 },    // ★ jingle_11（和風）
     

@@ -1,5 +1,5 @@
 {
-  "comment": "メインストーリーのマップ（座標はワールドの px。x・y は置き物の下のまん中＝足元）。terrain：地面に描く平らな物 / props：キャラと奥行き順に描く物 / scatter：木などを決まった乱数で散らす / fences：柵（折れ線）/ exits：歩いて入ると別のマップ / doors・objects・npcs：調べる・話す / triggers：入るとイベント / onEnter：マップに入った時のイベント / enemies：出る敵（enemies.json）/ state：見た目の状態（day・dusk・night・dawn・normal・ransacked。イベントの mapState で変わる）。when は出る条件（docs/story-system.md）",
+  "comment": "メインストーリーのマップ（座標はワールドの px。x・y は置き物の下のまん中＝足元）。terrain：地面に描く平らな物 / props：キャラと奥行き順に描く物 / scatter：木などを決まった乱数で散らす / fences：柵（折れ線）/ exits：歩いて入ると別のマップ / doors・objects・npcs：調べる・話す / triggers：入るとイベント / onEnter：マップに入った時のイベント / enemies：出る敵（enemies.json）/ state：見た目の状態（day・dusk・night・dawn・normal・ransacked。イベントの mapState で変わる）。fog：true なら、右上の全体マップは歩いた所だけ見える（村・家の中は全部見える）。when は出る条件（docs/story-system.md）",
   "regions": [
     { "id": "tium", "name": "ティウム", "sub": "始まりの素朴な農村", "x": 470, "y": 380, "implemented": true },
     { "id": "herb_forest", "name": "薬草の森", "sub": "ティウムの西の小さな森", "x": 410, "y": 400, "implemented": true, "minor": true },
@@ -28,8 +28,8 @@
   ],
   "maps": {
     "tium": {
-      "name": "ティウム", "region": "tium", "size": [2560, 1920], "safe": true, "bgm": "bgm_field", "ground": "grass", "state": "day",
-      "stateBgm": { "dusk": null, "night": null },
+      "name": "ティウム", "region": "tium", "size": [2560, 1920], "safe": true, "bgm": "bgm_tium", "ground": "grass", "state": "day",
+      "stateBgm": { "dusk": "bgm_tium_dusk", "night": "bgm_tium_night" },
       "respawn": [{ "when": { "notFlag": "emmaDeathEventCompleted" }, "map": "emma_house", "spawn": "bed" }, { "map": "tium", "spawn": "chief_front" }],
       "terrain": [
         { "t": "water", "pts": [[1780, -80], [1850, 250], [1980, 520], [2120, 760], [2210, 1000], [2260, 1300], [2330, 2000]], "w": 130 },
@@ -165,8 +165,8 @@
     },
 
     "emma_house": {
-      "name": "エマの家", "region": "tium", "size": [1280, 800], "safe": true, "indoor": true, "bgm": "bgm_field", "ground": "wood", "state": "normal",
-      "stateBgm": { "ransacked": null },
+      "name": "エマの家", "region": "tium", "size": [1280, 800], "safe": true, "indoor": true, "bgm": "bgm_emma_house", "ground": "wood", "state": "normal",
+      "stateBgm": { "ransacked": "bgm_tium_night" },
       "respawn": [{ "map": "emma_house", "spawn": "bed" }],
       "room": { "x": 160, "y": 200, "w": 960, "h": 540, "wall": 150 },
       "terrain": [
@@ -219,8 +219,8 @@
     },
 
     "herb_forest": {
-      "name": "薬草の森", "region": "herb_forest", "size": [2400, 1600], "safe": false, "bgm": "bgm_battle", "ground": "forest", "state": "day",
-      "stateBgm": { "dusk": null },
+      "name": "薬草の森", "region": "herb_forest", "size": [2400, 1600], "safe": false, "fog": true, "bgm": "bgm_herb_forest", "ground": "forest", "state": "day",
+      "stateBgm": { "dusk": "bgm_tium_dusk", "night": "bgm_tium_night" },
       "respawn": [{ "when": { "notFlag": "emmaDeathEventCompleted" }, "map": "emma_house", "spawn": "bed" }, { "map": "tium", "spawn": "chief_front" }],
       "terrain": [
         { "t": "path", "pts": [[2440, 800], [2050, 800], [1800, 760], [1500, 820], [1260, 800], [1000, 760], [700, 820], [420, 780]], "w": 90, "kind": "trail" },
@@ -282,8 +282,8 @@
     },
 
     "twinmoon_forest": {
-      "name": "ツインムーンの森", "region": "twinmoon_forest", "size": [2400, 1800], "safe": true, "bgm": "bgm_field", "ground": "moonforest", "state": "day",
-      "stateBgm": { "night": null, "dawn": null },
+      "name": "ツインムーンの森", "region": "twinmoon_forest", "size": [2400, 1800], "safe": true, "fog": true, "bgm": "bgm_twinmoon_forest", "ground": "moonforest", "state": "day",
+      "stateBgm": { "dusk": "bgm_tium_dusk", "night": "bgm_tium_night", "dawn": "bgm_story_memory" },
       "respawn": [{ "when": { "notFlag": "emmaDeathEventCompleted" }, "map": "emma_house", "spawn": "bed" }, { "map": "tium", "spawn": "chief_front" }],
       "terrain": [
         { "t": "path", "pts": [[1200, 1860], [1200, 1500], [1150, 1200], [1200, 900], [1200, 640]], "w": 80, "kind": "trail" },

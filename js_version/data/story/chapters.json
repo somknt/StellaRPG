@@ -1,7 +1,7 @@
 {
   "comment": "章の並び。status：playable（遊べる）/ planned（これから作る。データの枠だけ）。start：章の最初のイベント（events.json）。決まっていない内容は docs/story-chapters.md の TODO",
   "chapters": [
-    { "id": "prologue", "no": "序章", "title": "二つの月の下で", "region": "twinmoon_forest", "status": "playable", "start": "prologue" },
+    { "id": "prologue", "no": "序章", "title": "夢のなかの声", "region": "tium", "status": "playable", "start": "prologue", "note": "真っ暗な夢の中で、だれかの声だけが聞こえる。セレナとレオンの話（memory_twin_moons）はネタバレになるので、物語の終わりの方で明かす" },
     { "id": "ch1", "no": "第1章", "title": "失われた日常", "region": "tium", "status": "playable", "start": "ch1_start", "quests": ["main_001", "main_002", "main_003", "main_004", "main_005", "main_006"] },
     { "id": "ch2", "no": "第2章", "title": "旅立ちの風", "region": "wentran", "status": "planned" },
     { "id": "ch3", "no": "第3章", "title": "白き正義の裏側", "region": "regia", "status": "planned" },
@@ -12,6 +12,6 @@
     { "id": "ch8", "no": "第8章", "title": "砂に眠る歴史", "region": "wizdezeel", "status": "planned" },
     { "id": "ch9", "no": "第9章", "title": "終わらぬ戦争", "region": "argenz", "status": "planned" },
     { "id": "ch10", "no": "第10章", "title": "星を喰らう闇", "region": "eclinigup", "status": "planned" },
-    { "id": "final", "no": "最終章", "title": "星の子", "region": "stellarox", "status": "planned" }
+    { "id": "final", "no": "最終章", "title": "星の子", "region": "stellarox", "status": "planned", "memory": "memory_twin_moons", "note": "回想『二つの月の下で』（セレナとレオンの出会い・誕生・追手・森に隠す・エマが拾う）を、ここか、この少し前の章で見せる（どの章で見せるかは未確定）" }
   ]
 }

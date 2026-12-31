@@ -69,6 +69,7 @@ ChatGPT_ティウム村画像生成.txt の全体マップ（2560×1920）と同
 | `fences` | 柵（折れ線）。`low`：低い柵 / `states`：出る状態 |
 | `props` | 置き物：house・tree・great_tree・bush・rock・well・lamp・bench・sign・barrel・crate・stall・haystack・scarecrow・woodpile・planter・cart・fence_broken・log・stump・mushroom・cave・bed・fireplace・stove・cupboard・table・chair・shelf・chest・plant |
 | `scatter` | 木や茂みを、決まった乱数で範囲に散らす（道・川・家の上には置かない） |
+| `fog`・`fogRadius` | true なら、右上の全体マップは歩いた所だけ見える（薬草の森・ツインムーンの森）。村・家の中は付けない |
 | `spawns` | 名前つきの出る場所 [x, y, 向き] |
 | `exits` | 歩いて入ると別のマップへ（`to`・`spawn`）。`blocked` は通れない時の文 |
 | `doors` | 調べると入る・調べる扉 |

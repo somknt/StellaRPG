@@ -173,14 +173,20 @@ class StoryUI {
         E.choices.hidden = true;
         E.choices.innerHTML = '';
         const narr = !line.who;
-        E.dialog.classList.toggle('narr', narr);
+        // 夢の中の声：名前・立ち絵なしで、ぼんやり出す。[ ] の中はほとんど聞こえない。clear は最後のはっきり聞こえる言葉
+        E.dialog.classList.toggle('narr', narr && !line.voice);
+        E.dialog.classList.toggle('voice', !!line.voice);
+        E.dialog.classList.toggle('voice-clear', !!line.clear);
+        E.dialog.classList.toggle('voice-low', !!line.low);
         E.name.textContent = narr ? '' : line.name;
         E.name.hidden = narr;
         this.setPortrait(narr ? null : line.who, line.face);
-        this.typing = { full: line.text, shown: 0, t: 0 };
+        const marks = StoryUI.parseFaint(line.text);
+        const plain = marks.map(m => m.ch).join('');
+        this.typing = { full: plain, shown: 0, t: 0, marks: marks.some(m => m.faint) ? marks : null, cps: line.voice ? (line.clear ? 7 : 16) : 0 };
         E.text.textContent = '';
         E.next.hidden = true;
-        this.logLines.push({ name: narr ? '' : line.name, text: line.text });
+        this.logLines.push({ name: narr ? '' : line.name, text: line.voice ? marks.map(m => (m.faint ? '…' : m.ch)).join('').replace(/…{3,}/g, '……') : plain });
         if (this.logLines.length > 200) this.logLines.shift();
     }
     
@@ -209,14 +215,46 @@ class StoryUI {
         }
     }
     
-    // 文字送り（1秒に StoryUI.CPS 文字）。true：全部出た
+    // [ ] でかこんだ所を「ほとんど聞こえない」にする：[{ ch, faint }] の並び
+    static parseFaint(text) {
+        const out = [];
+        let faint = false;
+        for (const ch of String(text || '')) {
+            if (ch === '[') { faint = true; continue; }
+            if (ch === ']') { faint = false; continue; }
+            out.push({ ch, faint });
+        }
+        return out;
+    }
+    
+    // n 文字目まで出す（ほとんど聞こえない所は、うすい字）
+    renderTyping(n) {
+        const T = this.typing, el = this.el.text;
+        if (!T.marks) { el.textContent = T.full.slice(0, n); return; }
+        el.textContent = '';
+        let run = '', runFaint = null;
+        const flush = () => {
+            if (!run) return;
+            if (runFaint) { const s = document.createElement('span'); s.className = 'faint'; s.textContent = run; el.appendChild(s); }
+            else el.appendChild(document.createTextNode(run));
+            run = '';
+        };
+        for (let i = 0; i < n; i++) {
+            const m = T.marks[i];
+            if (m.faint !== runFaint) { flush(); runFaint = m.faint; }
+            run += m.ch;
+        }
+        flush();
+    }
+    
+    // 文字送り（1秒に StoryUI.CPS 文字。夢の声はゆっくり）。true：全部出た
     updateTyping(dt) {
         const T = this.typing;
         if (!T) return true;
         if (T.shown >= T.full.length) return true;
-        T.t += dt * StoryUI.CPS;
+        T.t += dt * (T.cps || StoryUI.CPS);
         const n = Math.min(T.full.length, Math.floor(T.t));
-        if (n !== T.shown) { T.shown = n; this.el.text.textContent = T.full.slice(0, n); }
+        if (n !== T.shown) { T.shown = n; this.renderTyping(n); }
         if (T.shown >= T.full.length) this.el.next.hidden = false;
         return T.shown >= T.full.length;
     }
@@ -224,7 +262,7 @@ class StoryUI {
         const T = this.typing;
         if (!T) return;
         T.shown = T.full.length;
-        this.el.text.textContent = T.full;
+        this.renderTyping(T.full.length);
         this.el.next.hidden = false;
     }
     get typingDone() { return !this.typing || this.typing.shown >= this.typing.full.length; }

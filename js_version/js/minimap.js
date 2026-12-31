@@ -126,6 +126,16 @@ class Minimap {
             foes.sort((a, b) => (Minimap.isBig(a) ? 1 : 0) - (Minimap.isBig(b) ? 1 : 0));
             for (const e of foes) this.drawEnemy(g, e, X(e.position.x), Y(e.position.y));
         }
+        // メインストーリーのフィールド：まだ歩いていない所は暗く（story_scene.js の minimapFog。敵もかくれる）
+        const ab = this.game.activeBattle;
+        const fog = !s.tavern && ab && ab.minimapFog ? ab.minimapFog(s.map) : null;
+        if (fog) {
+            g.save();
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(fog.canvas, F.ox, F.oy, fog.canvas.width * fog.cell * F.k, fog.canvas.height * fog.cell * F.k);
+            g.restore();
+        }
         for (const p of list) if (p.me) this.drawStar(g, X(p.x), Y(p.y), p);
     }
 
