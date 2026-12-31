@@ -125,7 +125,7 @@ class StoryScene {
             level: 1, exp: 0, hp: null, sp: null, starStage: 0, magic: [], slots: [null, null, null, null, null],
             equip: { weapon: null, shield: null, head: null, body: null, legs: null, ...start.equip },
             items: { ...start.items }, quests: {}, flags: {}, taken: {}, mapStates: {}, regions: [], tracked: null,
-            playTime: 0, savedAt: null, rev: 0
+            playTime: 0, day: 1, dayTime: 0, killed: {}, savedAt: null, rev: 0
         };
     }
     
@@ -150,6 +150,7 @@ class StoryScene {
         const st = this.state;
         st.flags = st.flags || {}; st.quests = st.quests || {}; st.items = st.items || {}; st.taken = st.taken || {};
         st.mapStates = st.mapStates || {}; st.regions = st.regions || [];
+        st.killed = st.killed || {}; st.day = Math.max(1, st.day || 1); st.dayTime = st.dayTime || 0;
         this.enter();
         if (hero) {
             this.save(false);
@@ -318,8 +319,11 @@ class StoryScene {
         if (want !== have) this.buildActors();
     }
     
+    // マップの敵を出す。今日もう倒した敵（state.killed。キーは「マップ:並びの番号」）は、次の日まで出さない
     spawnEnemies() {
-        const list = (this.map.def.enemies || []).filter(e => this.cond(e.when));
+        const killed = this.state.killed || {}, day = this.state.day || 1;
+        const list = (this.map.def.enemies || []).map((e, i) => ({ ...e, _key: `${this.map.id}:${i}` }))
+            .filter(e => this.cond(e.when) && !(killed[e._key] >= day));
         const base = (window.gameData && (gameData.allEnemies || gameData.enemies)) || [];
         for (const e of list) {
             const def = StoryData.enemy(e.e);
@@ -330,6 +334,7 @@ class StoryScene {
             if (def.detectionRange) data.detectionRange = def.detectionRange;
             const en = this.game.enemySpawner.spawnEnemyAt(data, new Vector2(e.x, e.y));
             en._story = e.e;
+            en._key = e._key;
             this.spawned.push(en);
         }
     }
@@ -534,6 +539,7 @@ class StoryScene {
             case 'player': this.playerVisible = c.show !== false; document.body.dataset.stcine = this.playerVisible && !this.cg ? '' : '1'; return null;
             case 'hint': this.showHint(c.id); return null;
             case 'area': if (this.map) this.ui.showArea(this.fill(this.map.def.name)); return null;
+            case 'nextDay': this.nextDay(true); return null;
             case 'heal': p.currentHP = p.maxHP; p.currentStamina = p.maxStamina; p.currentSP = p.maxSP; return null;
             case 'emote': {
                 const a = c.actor === 'player' ? this.playerEmoteHolder() : this.getActor(c.actor);
@@ -615,6 +621,9 @@ class StoryScene {
         this.frame++;
         this.time += dt;
         this.state.playTime = (this.state.playTime || 0) + dt;
+        // ゲームの中の日：遊んだ時間で進む（ベッドで休んでも次の日になる）。日が変わると、倒した敵がまた出る
+        this.state.dayTime = (this.state.dayTime || 0) + dt;
+        if (this.state.dayTime >= StoryScene.DAY_SEC) this.nextDay(false);
         this.map.update(dt);
         this.ui.layout();
         const game = this.game, input = game.input, p = game.player;
@@ -654,7 +663,12 @@ class StoryScene {
         this.checkKills();
         // レベルが上がった：知らせて、防具の分を足し直す（表のステータスに戻るので）
         if (p.level !== this.lastLevel) {
-            if (p.level > this.lastLevel) this.ui.toast(`レベルアップ！　Lv.${p.level}`, 3);
+            if (p.level > this.lastLevel) {
+                // 画面のまん中の上に大きく出す（上がった強さも）
+                const row = (lv) => (window.gameData && gameData.playerStatsTable || []).find(s => s.level === lv) || Player.statsForLevel(lv);
+                const a = row(this.lastLevel), b = row(p.level);
+                this.ui.showLevelUp(this.lastLevel, p.level, { hp: b.hp - a.hp, attack: b.attack - a.attack, defense: b.defense - a.defense });
+            }
             this.lastLevel = p.level;
             this.applyEquipStats();
         }
@@ -920,6 +934,8 @@ class StoryScene {
         for (const e of this.spawned) {
             if (e.isAlive() || e._counted) continue;
             e._counted = true;
+            // 今日はもう出さない（次の日になったら、マップに入った時にまた出る）
+            if (e._key) { this.state.killed = this.state.killed || {}; this.state.killed[e._key] = this.state.day || 1; }
             const def = StoryData.enemy(e._story) || {};
             // クエストでまだ足りない物は、かならず落とす（集めるクエストが運で終わらない、ということがないように）
             for (const d of (def.drops || [])) if (this.questNeeds(d.item) || Math.random() < (d.chance || 0)) this.addItem(d.item, 1);
@@ -937,6 +953,17 @@ class StoryScene {
             this.dirty = true;
         }
         this.spawned = this.spawned.filter(e => e.isAlive() || this.game.enemySpawner.enemies.includes(e));
+    }
+    
+    // 次の日にする（遊んだ時間が StoryScene.DAY_SEC になった時・ベッドで休んだ時）。倒した敵の記録を消す
+    // 今いるマップの敵は、そのマップに入り直した時に出る（目の前に急にわかないように）
+    nextDay(rest) {
+        const st = this.state;
+        st.day = (st.day || 1) + 1;
+        st.dayTime = 0;
+        st.killed = {};
+        this.dirty = true;
+        if (rest) this.ui.toast(`${st.day}日目の朝になった`, 2.6);
     }
     
     // 主人公の HP が 0（game.js が毎フレーム呼ぶ）
@@ -1522,6 +1549,7 @@ class StoryScene {
 
 StoryScene.FOG_CELL = 80;     // 歩いた所を覚える四角の大きさ（px）
 StoryScene.FOG_RADIUS = 330;  // 主人公のまわりの、見えるようになる広さ（px。maps.json の fogRadius で変えられる）
+StoryScene.DAY_SEC = 20 * 60; // ゲームの中の1日＝遊んだ時間で 20 分（メニュー・設定を開いている間は進まない）。ベッドで休んでも次の日
 
 window.StoryScene = StoryScene;
 window.StoryRunner = StoryRunner;

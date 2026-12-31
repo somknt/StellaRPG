@@ -37,7 +37,7 @@
       "desc": "母さんを襲った者を探し出す。家の中と村で、手がかりを集めよう。",
       "objectives": [
         { "type": "flags", "flags": ["clue_boots", "clue_cupboard", "clue_testimony"], "count": 3, "text": "事件の手がかりを探す" },
-        { "type": "flag", "flag": "villageDepartureCompleted", "text": "東の橋から村を出る" }
+        { "type": "flag", "flag": "villageDepartureCompleted", "text": "西の門から村を出る" }
       ]
     },
     "sub_001": {

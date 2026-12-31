@@ -1,31 +1,41 @@
 {
   "comment": "メインストーリーのマップ（座標はワールドの px。x・y は置き物の下のまん中＝足元）。terrain：地面に描く平らな物 / props：キャラと奥行き順に描く物 / scatter：木などを決まった乱数で散らす / fences：柵（折れ線）/ exits：歩いて入ると別のマップ / doors・objects・npcs：調べる・話す / triggers：入るとイベント / onEnter：マップに入った時のイベント / enemies：出る敵（enemies.json）/ state：見た目の状態（day・dusk・night・dawn・normal・ransacked。イベントの mapState で変わる）。fog：true なら、右上の全体マップは歩いた所だけ見える（村・家の中は全部見える）。when は出る条件（docs/story-system.md）",
   "regions": [
-    { "id": "tium", "name": "ティウム", "sub": "始まりの素朴な農村", "x": 470, "y": 380, "implemented": true },
-    { "id": "herb_forest", "name": "薬草の森", "sub": "ティウムの西の小さな森", "x": 410, "y": 400, "implemented": true, "minor": true },
-    { "id": "twinmoon_forest", "name": "ツインムーンの森", "sub": "セレナとレオンが出会った森", "x": 470, "y": 270, "implemented": true },
-    { "id": "wentran", "name": "ウェントラン", "sub": "風渡りの草原", "x": 600, "y": 380, "implemented": false },
-    { "id": "regia", "name": "レギーア", "sub": "星灯りの王都", "x": 790, "y": 300, "implemented": false },
-    { "id": "star_mine", "name": "星晶鉱山", "sub": "星晶石の採掘地域", "x": 690, "y": 520, "implemented": false },
-    { "id": "stella_anti", "name": "ステラアンティ", "sub": "古の星の遺跡", "x": 300, "y": 250, "implemented": false },
-    { "id": "uramary", "name": "ウラマリー", "sub": "潮風の港町", "x": 860, "y": 520, "implemented": false },
-    { "id": "wizdezeel", "name": "ウィズデゼール", "sub": "忘却の砂漠", "x": 230, "y": 520, "implemented": false },
-    { "id": "lunamuremo", "name": "ルナムレモ", "sub": "月影の離島", "x": 930, "y": 640, "implemented": false },
-    { "id": "argenz", "name": "アルゲンツ", "sub": "白銀の雪原", "x": 470, "y": 110, "implemented": false },
-    { "id": "eclinigup", "name": "エクリニグプ", "sub": "黒蝕の大地", "x": 150, "y": 150, "implemented": false },
-    { "id": "stellarox", "name": "ステラロクス", "sub": "星の落下地", "x": 110, "y": 360, "implemented": false },
-    { "id": "misty_forest", "name": "霧深き古森", "sub": "サブフィールド", "x": 380, "y": 200, "implemented": false, "minor": true },
-    { "id": "old_battlefield", "name": "歴戦の跡地", "sub": "サブフィールド", "x": 560, "y": 140, "implemented": false, "minor": true },
-    { "id": "ancient_ruins", "name": "古代星紋遺跡", "sub": "サブフィールド", "x": 250, "y": 300, "implemented": false, "minor": true },
-    { "id": "star_arena", "name": "星の闘技場", "sub": "サブフィールド", "x": 830, "y": 250, "implemented": false, "minor": true }
+    { "id": "tium", "name": "ティウム", "sub": "始まりの素朴な農村（大陸のまん中やや西）", "x": 400, "y": 362, "implemented": true },
+    { "id": "herb_forest", "name": "薬草の森", "sub": "ティウムの西の小さな森。抜けるとウェントラン", "x": 300, "y": 385, "implemented": true, "minor": true },
+    { "id": "twinmoon_forest", "name": "ツインムーンの森", "sub": "北西の二つの月の森（ルナエビーナ）。セレナとレオンが出会った森", "x": 185, "y": 135, "implemented": true },
+    { "id": "wentran", "name": "ウェントラン", "sub": "西の風渡りの草原", "x": 160, "y": 375, "implemented": false },
+    { "id": "regia", "name": "レギーア", "sub": "東の星灯りの王都", "x": 825, "y": 315, "implemented": false },
+    { "id": "star_mine", "name": "星晶鉱山", "sub": "まん中の東の、星晶石の採掘地域", "x": 625, "y": 315, "implemented": false },
+    { "id": "stella_anti", "name": "ステラアンティ", "sub": "北のまん中の、古の星の遺跡", "x": 475, "y": 85, "implemented": false },
+    { "id": "uramary", "name": "ウラマリー", "sub": "南西の潮風の港町", "x": 210, "y": 595, "implemented": false },
+    { "id": "wizdezeel", "name": "ウィズデゼール", "sub": "南東の忘却の砂漠", "x": 775, "y": 500, "implemented": false },
+    { "id": "lunamuremo", "name": "ルナムレモ", "sub": "南の月影の離島", "x": 415, "y": 655, "implemented": false },
+    { "id": "argenz", "name": "アルゲンツ", "sub": "北東の白銀の雪原", "x": 790, "y": 95, "implemented": false },
+    { "id": "eclinigup", "name": "エクリニグプ", "sub": "東南のはしの黒蝕の大地", "x": 860, "y": 565, "implemented": false },
+    { "id": "stellarox", "name": "ステラロクス", "sub": "南東の海の先の、星の落下地", "x": 950, "y": 662, "implemented": false },
+    { "id": "misty_forest", "name": "霧深き古森", "sub": "サブフィールド（ツインムーンの森の西）", "x": 100, "y": 225, "implemented": false, "minor": true },
+    { "id": "old_battlefield", "name": "歴戦の跡地", "sub": "サブフィールド（アルゲンツの南）", "x": 700, "y": 170, "implemented": false, "minor": true },
+    { "id": "ancient_ruins", "name": "古代星紋遺跡", "sub": "サブフィールド（ステラアンティの南東）", "x": 565, "y": 150, "implemented": false, "minor": true },
+    { "id": "star_arena", "name": "星の闘技場", "sub": "サブフィールド（レギーアの北東）", "x": 905, "y": 240, "implemented": false, "minor": true }
   ],
   "routes": [
-    ["tium", "twinmoon_forest", "road"], ["tium", "herb_forest", "road"], ["tium", "wentran", "bridge"],
-    ["wentran", "regia", "road"], ["wentran", "star_mine", "road"], ["regia", "star_arena", "road"], ["regia", "uramary", "road"],
-    ["uramary", "lunamuremo", "ship"], ["twinmoon_forest", "misty_forest", "road"], ["misty_forest", "stella_anti", "road"],
-    ["stella_anti", "ancient_ruins", "road"], ["stella_anti", "wizdezeel", "cave"], ["twinmoon_forest", "argenz", "road"],
-    ["argenz", "old_battlefield", "road"], ["argenz", "eclinigup", "road"], ["eclinigup", "stellarox", "road"], ["wizdezeel", "stellarox", "road"]
+    ["tium", "herb_forest", "road"], ["herb_forest", "wentran", "road"], ["tium", "twinmoon_forest", "road"], ["tium", "star_mine", "bridge"],
+    ["star_mine", "regia", "road"], ["regia", "argenz", "road"], ["regia", "star_arena", "road"], ["argenz", "old_battlefield", "road"],
+    ["wentran", "uramary", "road"], ["uramary", "lunamuremo", "ship"], ["uramary", "stellarox", "ship"],
+    ["twinmoon_forest", "misty_forest", "road"], ["twinmoon_forest", "stella_anti", "road"], ["stella_anti", "ancient_ruins", "road"],
+    ["star_mine", "wizdezeel", "road"], ["wizdezeel", "eclinigup", "road"]
   ],
+  "continent": {
+    "comment": "ワールドマップの陸の形（1000×700 の中の点）。docs/WORLD_MAP_DESIGN.md の 200×150 タイルを、x×5・y×4.67 にした位置が目安",
+    "land": [[70, 110], [170, 60], [330, 42], [520, 38], [700, 48], [860, 60], [940, 140], [952, 300], [932, 430], [905, 545], [850, 610], [700, 600], [560, 592], [420, 604], [300, 628], [180, 640], [100, 565], [58, 420], [50, 250]],
+    "islands": [
+      { "x": 380, "y": 664, "rx": 22, "ry": 11 }, { "x": 416, "y": 654, "rx": 17, "ry": 10 }, { "x": 452, "y": 668, "rx": 20, "ry": 11 }, { "x": 420, "y": 684, "rx": 13, "ry": 7 },
+      { "x": 950, "y": 664, "rx": 42, "ry": 28 }
+    ],
+    "mountains": [[640, 110], [690, 90], [740, 120], [600, 250], [640, 240]],
+    "rivers": [[[560, 40], [590, 200], [560, 340], [520, 470], [540, 595]]]
+  },
   "maps": {
     "tium": {
       "name": "ティウム", "region": "tium", "size": [2560, 1920], "safe": true, "bgm": "bgm_tium", "ground": "grass", "state": "day",
@@ -79,7 +89,7 @@
         { "k": "lamp", "x": 1050, "y": 1060 }, { "k": "lamp", "x": 1510, "y": 1060 },
         { "k": "bench", "x": 1170, "y": 1080 }, { "k": "bench", "x": 1390, "y": 1080 },
         { "k": "sign", "x": 1370, "y": 1830, "text": "ティウム" },
-        { "k": "sign", "x": 2380, "y": 960, "text": "→" },
+        { "k": "sign", "x": 2380, "y": 960, "text": "→" }, { "k": "sign", "x": 230, "y": 1030, "text": "←" },
         { "k": "barrel", "x": 2050, "y": 900 }, { "k": "barrel", "x": 2085, "y": 915 }, { "k": "crate", "x": 2060, "y": 860 },
         { "k": "stall", "x": 1880, "y": 960, "w": 180 },
         { "k": "haystack", "x": 690, "y": 580 }, { "k": "haystack", "x": 1800, "y": 600 },
@@ -110,9 +120,8 @@
         { "rect": [0, 880, 26, 170], "to": "herb_forest", "spawn": "east" },
         { "rect": [1200, 0, 160, 26], "to": "twinmoon_forest", "spawn": "south" },
         { "rect": [2534, 900, 26, 190], "blocked": [
-            { "when": { "flag": "villageDepartureCompleted" }, "text": "この先はウェントランの草原。第2章で行けるようになります。" },
-            { "when": { "quest": { "main_006": "active" } }, "text": "手がかりがそろったら、この橋を渡ろう。" },
-            { "text": "橋の先は、ウェントランの草原へ続く街道だ。今日は母さんの手伝いがある。" }
+            { "when": { "quest": { "main_006": "active" } }, "text": "あいつらが向かったのは、西の街道だ。こっちじゃない。" },
+            { "text": "橋の先は、星晶鉱山と王都レギーアへ続く東の街道だ。とても遠い。" }
         ] },
         { "rect": [1200, 1894, 160, 26], "blocked": [{ "text": "村の入口だ。外の街道に出る用事は、今はない。" }] }
       ],
@@ -131,6 +140,7 @@
         { "id": "lamp", "x": 1050, "y": 905, "r": 50, "label": "調べる", "d": "obj_lamp" },
         { "id": "sign_south", "x": 1370, "y": 1850, "r": 60, "label": "読む", "d": "obj_sign_tium" },
         { "id": "sign_east", "x": 2380, "y": 985, "r": 60, "label": "読む", "d": "obj_sign_east" },
+        { "id": "sign_west", "x": 230, "y": 1055, "r": 60, "label": "読む", "d": "obj_sign_west" },
         { "id": "planter", "x": 720, "y": 905, "r": 50, "label": "調べる", "d": "obj_planter" },
         { "id": "river", "x": 2120, "y": 1240, "r": 120, "label": "調べる", "d": "obj_river" }
       ],
@@ -159,7 +169,7 @@
       ],
       "triggers": [
         { "id": "outside_house", "rect": [420, 930, 280, 130], "event": "emma_house_outside", "when": { "quest": { "main_004": "active" }, "notFlag": "brokenFenceSeen" } },
-        { "id": "bridge", "rect": [2110, 920, 210, 150], "event": "departure", "when": { "flag": "cluesFound", "notFlag": "villageDepartureCompleted" } }
+        { "id": "west_gate", "rect": [26, 880, 170, 170], "event": "departure", "when": { "flag": "cluesFound", "notFlag": "villageDepartureCompleted" } }
       ],
       "onEnter": [
         { "when": { "quest": { "main_004": "active" }, "notFlag": "duskNoticed" }, "event": "dusk_village" }
@@ -225,7 +235,7 @@
       "stateBgm": { "dusk": "bgm_tium_dusk", "night": "bgm_tium_night" },
       "respawn": [{ "when": { "notFlag": "emmaDeathEventCompleted" }, "map": "emma_house", "spawn": "bed" }, { "map": "tium", "spawn": "chief_front" }],
       "terrain": [
-        { "t": "path", "pts": [[2440, 800], [2050, 800], [1800, 760], [1500, 820], [1260, 800], [1000, 760], [700, 820], [420, 780]], "w": 90, "kind": "trail" },
+        { "t": "path", "pts": [[2440, 800], [2050, 800], [1800, 760], [1500, 820], [1260, 800], [1000, 760], [700, 820], [420, 780], [-40, 790]], "w": 90, "kind": "trail" },
         { "t": "path", "pts": [[1500, 820], [1560, 1100], [1700, 1250]], "w": 60, "kind": "trail" },
         { "t": "path", "pts": [[1000, 760], [950, 480], [1100, 300]], "w": 60, "kind": "trail" },
         { "t": "water", "pts": [[1180, -60], [1220, 300], [1170, 620], [1240, 900], [1200, 1200], [1260, 1660]], "w": 90 },
@@ -250,7 +260,14 @@
         { "k": "bush", "area": [200, 200, 2100, 1200], "n": 30, "seed": 35, "min": 110, "s": [0.8, 1.2] }
       ],
       "spawns": { "east": [2320, 800, "left"] },
-      "exits": [{ "rect": [2374, 700, 26, 200], "to": "tium", "spawn": "west" }],
+      "exits": [
+        { "rect": [2374, 700, 26, 200], "to": "tium", "spawn": "west" },
+        { "rect": [0, 690, 26, 200], "blocked": [
+            { "when": { "flag": "villageDepartureCompleted" }, "text": "この先はウェントランの草原。第2章で行けるようになります。" },
+            { "when": { "quest": { "main_006": "active" } }, "text": "森の先はウェントランの草原……。手がかりがそろったら、村の西の門から旅立とう。" },
+            { "text": "森の西のはずれだ。この先はウェントランの草原へ続いている。今日は母さんのお使いの途中だ。" }
+        ] }
+      ],
       "objects": [
         { "id": "h1", "k": "herb", "x": 1760, "y": 600, "item": "healing_herb" },
         { "id": "h2", "k": "herb", "x": 1640, "y": 1060, "item": "healing_herb" },

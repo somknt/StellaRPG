@@ -3507,7 +3507,7 @@ body[data-mode="story"][data-state="playing"] #settings-btn { display: flex; }
 body[data-mode="story"][data-stbusy="1"] #pause-btn,
 body[data-mode="story"][data-stbusy="1"] #settings-btn { display: none !important; }
 /* スマホ：村・家の中は攻撃のボタンを出さない / 星力が未解放の間は魔法のボタンを出さない / 会話の間はスティックも出さない */
-body.touch[data-mode="story"][data-safe="1"] #action-buttons { display: none; }
+body.touch[data-mode="story"][data-safe="1"] #action-buttons { visibility: hidden; }  /* 場所は測れるように（調べるボタンの位置の目安） */
 body[data-mode="story"][data-starpower="0"] #btn-magic,
 body[data-mode="story"][data-starpower="0"] #btn-magic-switch { display: none !important; }
 body.touch[data-mode="story"][data-stbusy="1"] #touch-controls { display: none !important; }
@@ -3553,7 +3553,7 @@ body.settings-open #st-bag, body.portrait #st-bag { display: none !important; }
     position: absolute;
     left: 12px;
     top: 190px;
-    width: 340px;
+    width: 390px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -3572,7 +3572,7 @@ body[data-mode="story"] #hud-left.st-thru { opacity: 0.3; }
 #st-quest {
     display: block;
     width: 100%;
-    padding: 7px 14px 8px;
+    padding: 9px 16px 10px;
     font-family: inherit;
     text-align: left;
     color: inherit;
@@ -3588,11 +3588,11 @@ body[data-mode="story"] #hud-left.st-thru { opacity: 0.3; }
 #st-quest.flash { animation: st-quest-flash 1s ease-out; }
 @keyframes st-quest-flash { 0% { box-shadow: 0 0 0 3px #ffe9a0, 0 0 24px rgba(255, 215, 106, 0.9); } 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); } }
 .stq-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-#stq-kind { font-size: 12px; letter-spacing: 1px; color: #1e1206; background: #e8c060; padding: 0 7px; border-radius: 4px; }
+#stq-kind { font-size: 15px; letter-spacing: 1px; color: #1e1206; background: #e8c060; padding: 0 8px; border-radius: 4px; }
 #st-quest.tracked #stq-kind { background: #9fd0ff; }
-#stq-name { font-size: 18px; letter-spacing: 2px; color: #ffd76a; font-weight: normal; }
-.stq-more { margin-left: auto; font-size: 12px; color: rgba(255, 233, 160, 0.75); }
-.stq-row { font-size: 15px; line-height: 1.5; color: #fff6e0; }
+#stq-name { font-size: 23px; letter-spacing: 2px; color: #ffd76a; font-weight: normal; }
+.stq-more { margin-left: auto; font-size: 14px; color: rgba(255, 233, 160, 0.75); }
+.stq-row { font-size: 19px; line-height: 1.5; color: #fff6e0; }
 .stq-row.met { color: #a8e8a0; }
 body[data-stbusy="1"] #st-quest, body[data-stcine="1"] #st-quest { display: none !important; }
 
@@ -3702,6 +3702,32 @@ body[data-stcine="1"] #st-hint { display: none !important; }
 #st-toast.show { animation: st-toast var(--sec, 2.6s) ease-out forwards; }
 @keyframes st-toast { 0% { opacity: 0; transform: translateX(-12px); } 10% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
 #st-left > #st-toast.st-thru { opacity: 0.25; animation: none; }
+
+/* レベルアップ（画面のまん中の上に大きく。3秒で消える） */
+#st-levelup {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 15%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+    z-index: 30;
+    transform: scale(var(--hud-scale, 1));
+    transform-origin: top center;
+    font-family: 'DotGothic16', sans-serif;
+    text-shadow: 0 3px 0 #4a2a08, 0 0 22px rgba(255, 210, 110, 0.85), 0 5px 12px #000;
+}
+#st-levelup[hidden] { display: none; }
+#st-levelup b { font-weight: normal; font-size: 60px; letter-spacing: 6px; color: #ffe27a; }
+#st-levelup span { font-size: 30px; letter-spacing: 4px; color: #fff6dc; }
+#st-levelup small { font-size: 20px; letter-spacing: 2px; color: #b8f0a8; }
+#st-levelup.show { animation: st-lvup 3s ease-out forwards; }
+#st-levelup.show b { animation: st-lvup-pop 0.5s ease-out; }
+@keyframes st-lvup { 0% { opacity: 0; } 8% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes st-lvup-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 
 /* 手に入れた物（右上の全体マップの下。top は story_ui.js の layout）。新しい物が上 */
 #st-gets {

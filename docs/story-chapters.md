@@ -49,13 +49,13 @@
 | main_003 | 母さんのお使い | 西の森で薬草を5つ摘む（戦いのチュートリアル） | `forest_tutorial`・`hint_dodge`・`hint_gather`・`herbs_done` |
 | main_004 | 帰り道 | 夕方の静かな村を通って家へ戻る | `dusk_village`・`emma_house_outside` |
 | main_005 | 失われた日常 | エマとの最後の会話 | `emma_death` |
-| main_006 | 旅立ち | 家の中と村で手がかりを3つ探す → 東の橋から村を出る | `clue_boots`・`clue_cupboard`・`farmer_night`・`clues_done`・`departure` |
+| main_006 | 旅立ち | 家の中と村で手がかりを3つ探す → 西の門から村を出る（森を抜けてウェントランへ） | `clue_boots`・`clue_cupboard`・`farmer_night`・`clues_done`・`departure` |
 | sub_001 | ウサギの角を集めて | 木こりのお兄さんに、ウサギの角を2つ（サブクエスト） | `woodcutter_offer`・`woodcutter_report` |
 
 エマの最期の会話は、指示書の暫定案のとおりです（`data/story/events.json` の `emma_death`）。前に「……{player}……。」の1行だけ足しています。
 
 第1章の終わりには「第1章　失われた日常　― 完 ―」が出て、「このまま村を歩く」と「メインメニューへ」を選べます。
-橋の先（ウェントラン）は「第2章で行けるようになります」と出て、まだ進めません。
+薬草の森の西のはし（ウェントランの方）は「第2章で行けるようになります」と出て、まだ進めません。第2章は、そこからウェントランへ入ります。
 
 ## 第2章から後
 

@@ -51,7 +51,7 @@ const StoryData = {
     // ストーリーで、Lv から次のレベルまでに要る経験値（levels.json の toNext。表より上は最後の数）
     expToNext(lv) {
         const t = (this.levels && this.levels.toNext) || [];
-        if (!t.length) return 30 * lv + 10 * lv * (lv - 1);
+        if (!t.length) return 60 * lv + 20 * lv * (lv - 1);
         return t[Math.min(t.length, Math.max(1, lv)) - 1];
     }
 };

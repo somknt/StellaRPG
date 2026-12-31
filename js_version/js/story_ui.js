@@ -51,7 +51,7 @@ class StoryUI {
     show(v) {
         this.root.classList.toggle('show', !!v);
         if (!v) {
-            this.hideDialog(); this.hideHint(); this.clearGets(); this.showMenu(false); this.openLog(false); this.showCard(null); this.showEnd(false); this.setAct(null); this.setQuest(null);
+            this.hideDialog(); this.hideHint(); this.clearGets(); if (this.$('st-levelup')) this.$('st-levelup').hidden = true; this.showMenu(false); this.openLog(false); this.showCard(null); this.showEnd(false); this.setAct(null); this.setQuest(null);
             const hud = this.$('hud-left');
             if (hud) hud.classList.remove('st-thru');
             for (const el of [this.el.quest, this.el.hint, this.el.toast]) if (el) el.classList.remove('st-thru');
@@ -85,12 +85,18 @@ class StoryUI {
             if (mm && mm.offsetParent !== null) { const r = mm.getBoundingClientRect(); if (r.height) top = Math.round((r.bottom - cr.top) / k + 8); }
             this.el.gets.style.top = `${top}px`;
         }
-        // スマホの調べるボタン：戦うマップでは、回避のボタンのかなり左（攻撃・回避のボタンと重ならないように）
+        // スマホの調べる・採取のボタン：下のまん中より少し右（画面のまん中と回避のボタンの間）。回避のボタンと下をそろえる
+        // 村・家の中（攻撃のボタンを出さない所）も同じ場所（回避のボタンは見えないだけで、場所は測れる）
         const act = this.el.act, dodge = this.$('btn-dodge');
         if (act) {
-            const dr = touch && document.body.dataset.safe === '0' && dodge && dodge.offsetParent !== null ? dodge.getBoundingClientRect() : null;
+            const dr = touch && dodge && dodge.offsetParent !== null ? dodge.getBoundingClientRect() : null;
             if (dr && dr.width) {
-                const right = Math.max(12, (cr.right - dr.left) / k + 0.9 * dr.width / k);
+                const vw = window.innerWidth;
+                const aw = act.offsetWidth ? act.getBoundingClientRect().width : 0;
+                // ボタンのまん中を「画面のまん中」と「回避のボタンの左はし」のまん中に。回避のボタンとは半分の幅ぶんあける
+                let rightEdge = (vw / 2 + dr.left) / 2 + aw / 2;
+                rightEdge = Math.min(rightEdge, dr.left - dr.width * 0.5);
+                const right = Math.max(12, (cr.right - rightEdge) / k);
                 const bottom = Math.max(12, (cr.bottom - dr.bottom) / k);
                 act.style.right = `${Math.round(right)}px`;
                 act.style.bottom = `${Math.round(bottom)}px`;
@@ -100,7 +106,8 @@ class StoryUI {
         const bag = this.el.bag;
         if (bag) {
             if (touch) {
-                // スマホ：スティックのいつもの場所の右（設定でスティックを動かしても、ついていく）
+                // スマホ：下のまん中より少し左（スティックのいつもの場所と画面のまん中の間）。スティックと下をそろえる
+                // 設定でスティックを動かしても、スティックの右に少しあけてついていく
                 const sb = this.$('stick-base');
                 bag.style.width = ''; bag.style.height = '';
                 if (sb && sb.offsetParent !== null && !sb.classList.contains('active')) {
@@ -108,7 +115,8 @@ class StoryUI {
                     if (r.width) {
                         const vmin = Math.min(window.innerWidth, window.innerHeight) / 100;
                         const bs = bag.offsetWidth || 56;
-                        const left = Math.min(window.innerWidth - bs - 4, r.right + 5 * vmin);
+                        const mid = (r.right + window.innerWidth / 2) / 2 - bs / 2;
+                        const left = Math.min(window.innerWidth - bs - 4, Math.max(r.right + 5 * vmin, mid));
                         bag.style.left = `${Math.round(left)}px`;
                         bag.style.top = `${Math.round(r.bottom - bs)}px`;
                         bag.style.bottom = 'auto';
@@ -141,8 +149,10 @@ class StoryUI {
     setAct(label) {
         const b = this.el.act;
         if (!b) return;
+        const was = b.hidden;
         b.hidden = !label;
         if (label && b.textContent !== label) b.textContent = label;
+        if (label && was) this.layout(true);   // 出た時に、すぐ正しい場所へ（幅で場所が決まるので）
     }
     
     // ---------- クエストの目標（上のまん中） ----------
@@ -229,6 +239,24 @@ class StoryUI {
         setTimeout(() => { row.classList.add('out'); setTimeout(() => row.remove(), 450); }, 2600);
     }
     clearGets() { if (this.el.gets) this.el.gets.innerHTML = ''; }
+    
+    // ---------- レベルアップ（画面のまん中の上に大きく出す） ----------
+    // up：{ hp, attack, defense }（上がった分）
+    showLevelUp(from, to, up = {}) {
+        const box = this.$('st-levelup');
+        if (!box) return;
+        this.$('stlu-lv').textContent = `Lv.${from}　→　Lv.${to}`;
+        const parts = [];
+        if (up.hp) parts.push(`HP +${up.hp}`);
+        if (up.attack) parts.push(`攻撃 +${up.attack}`);
+        if (up.defense) parts.push(`防御 +${up.defense}`);
+        this.$('stlu-stats').textContent = parts.join('　');
+        box.hidden = false;
+        box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
+        if (this.el.area) this.el.area.hidden = true;   // マップの名前と重ならないように
+        clearTimeout(this._luTimer);
+        this._luTimer = setTimeout(() => { box.hidden = true; }, 3000);
+    }
     
     // ---------- 会話 ----------
     // line：{ name, text, who（人の id。null ならナレーション）, face, narr }
@@ -458,7 +486,7 @@ class StoryUI {
         const n = document.createElement('b'); n.textContent = st.hero.name;
         const l = document.createElement('span'); l.textContent = `Lv.${p ? p.level : st.level}　HP ${p ? Math.ceil(p.currentHP) : st.hp}/${p ? p.maxHP : '-'}`;
         const c = document.createElement('small'); c.textContent = ch ? `${ch.no}　${ch.title}` : '';
-        const m = document.createElement('small'); m.textContent = `現在地：${S.fill((S.map && S.map.def.name) || '')}`;
+        const m = document.createElement('small'); m.textContent = `現在地：${S.fill((S.map && S.map.def.name) || '')}　${st.day || 1}日目`;
         E.menuHero.append(n, l, c, m);
     }
     
@@ -661,13 +689,19 @@ class StoryUI {
         const X = (x) => ox + x * k, Y = (y) => oy + y * k;
         g.fillStyle = '#e8d8b0'; g.fillRect(0, 0, W, H);
         g.fillStyle = '#9ac0d8'; g.fillRect(0, 0, W, H);
-        // 大陸（決まった形の仮の陸地）
+        // 大陸（仮の陸地。形は maps.json の continent：land・islands・mountains・rivers）
+        const C = StoryData.maps.continent || {};
         g.fillStyle = '#e8d8b0'; g.strokeStyle = '#8a6a3a'; g.lineWidth = 3;
         g.beginPath();
-        const pts = [[60, 120], [200, 60], [380, 50], [560, 80], [720, 150], [880, 200], [930, 330], [900, 470], [800, 600], [640, 640], [440, 620], [260, 600], [120, 520], [50, 380]];
+        const pts = C.land || [[60, 120], [200, 60], [380, 50], [560, 80], [720, 150], [880, 200], [930, 330], [900, 470], [800, 600], [640, 640], [440, 620], [260, 600], [120, 520], [50, 380]];
         pts.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
         g.closePath(); g.fill(); g.stroke();
-        g.beginPath(); g.ellipse(X(935), Y(650), 38 * k, 24 * k, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        for (const is of (C.islands || [])) { g.beginPath(); g.ellipse(X(is.x), Y(is.y), is.rx * k, is.ry * k, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+        // 川・山（目じるし）
+        g.strokeStyle = 'rgba(90, 140, 200, 0.75)'; g.lineWidth = 3 * k + 1;
+        for (const rv of (C.rivers || [])) { g.beginPath(); rv.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke(); }
+        g.fillStyle = 'rgba(120, 100, 80, 0.55)';
+        for (const [mx, my] of (C.mountains || [])) { g.beginPath(); g.moveTo(X(mx - 18), Y(my + 12)); g.lineTo(X(mx), Y(my - 14)); g.lineTo(X(mx + 18), Y(my + 12)); g.closePath(); g.fill(); }
         const R = StoryData.maps.regions || [];
         const known = new Set(S.state.regions || []);
         // 道

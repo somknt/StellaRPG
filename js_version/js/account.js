@@ -185,6 +185,8 @@ const Account = {
             equip: {}, items: {}, quests: {}, flags: {}, taken: {}, mapStates: {}, regions: [],
             tracked: id(s.tracked, 40),
             playTime: int(s.playTime, 0, 1e8, 0),
+            // ゲームの中の日（倒した敵は、次の日まで出ない）。dayTime：その日の中で遊んだ秒
+            day: int(s.day, 1, 1e6, 1), dayTime: int(s.dayTime, 0, 1e6, 0), killed: {},
             savedAt: typeof s.savedAt === 'string' ? s.savedAt.slice(0, 40) : null,
             rev: int(s.rev, 0, 1e9, 0)
         };
@@ -193,6 +195,7 @@ const Account = {
         put(s.items, o.items, 200, v => (Number.isFinite(v) && v > 0 ? Math.min(9999, Math.round(v)) : undefined));
         put(s.flags, o.flags, 600, v => (v ? true : undefined));
         put(s.taken, o.taken, 600, v => (v ? 1 : undefined));
+        put(s.killed, o.killed, 400, v => (Number.isFinite(v) && v >= 1 ? Math.min(1e6, Math.round(v)) : undefined));
         put(s.mapStates, o.mapStates, 100, v => (typeof v === 'string' && /^[a-z_]{1,24}$/.test(v) ? v : undefined));
         // 全体マップの、歩いた所（マップごと。ビットを base64 にした文字）
         o.explored = {};

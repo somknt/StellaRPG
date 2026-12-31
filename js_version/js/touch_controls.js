@@ -563,8 +563,8 @@ const TouchControls = {
         for (const id of ids) {
             const el = document.getElementById(id);
             if (!el) continue;
-            if (on) el.style.setProperty('display', 'block', 'important');
-            else el.style.removeProperty('display');
+            if (on) { el.style.setProperty('display', 'block', 'important'); el.style.setProperty('visibility', 'visible', 'important'); }
+            else { el.style.removeProperty('display'); el.style.removeProperty('visibility'); }
         }
     },
     
