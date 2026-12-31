@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1a1a2e">
     <!-- 版の番号（tools/bump_version.ps1 が書く。css・js の ?v= も同じ番号。js/updater.js が version.json と比べて、新しい版なら読み直す） -->
-    <meta name="app-version" content="202612311445">
+    <meta name="app-version" content="202612311551">
     <!-- ホーム画面に追加したとき、ブラウザのバーなしの全画面で起動する -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
-    <link rel="stylesheet" href="css/style.css?v=202612311445">
+    <link rel="stylesheet" href="css/style.css?v=202612311551">
 </head>
 <body data-state="loading">
     <!-- ゲーム画面（1280x720 で作り、端末の画面サイズに合わせて JS で拡大縮小する） -->
@@ -750,16 +750,21 @@
         
         <!-- メインストーリー（story_ui.js）：クエストの目標・調べるボタン・操作の説明・会話の窓・章の札・メニュー -->
         <div id="story-ui">
-            <!-- 上のまん中：今のメインクエスト -->
-            <div id="st-quest" hidden><div class="stq-head"><span id="stq-kind"></span><b id="stq-name"></b></div><div id="stq-obj"></div></div>
+            <!-- 左：HP・ST・星力・レベルの下に、今のクエスト（押すとクエストのメニュー）・操作の説明・知らせ。主人公が重なるとうすくなる
+                 data-tap：スマホのスティックの場所の上でも押せる（touch_controls.js） -->
+            <div id="st-left">
+                <button class="ui-btn" id="st-quest" type="button" data-tap hidden aria-label="クエストのくわしい内容">
+                    <div class="stq-head"><span id="stq-kind"></span><b id="stq-name"></b><span class="stq-more">くわしく ▶</span></div>
+                    <div id="stq-obj"></div>
+                </button>
+                <div id="st-hint" hidden><b>操作</b><span id="st-hint-text"></span><button class="ui-btn" id="st-hint-close" type="button" data-tap aria-label="閉じる">✕</button></div>
+                <div id="st-toast"></div>
+            </div>
             <!-- マップに入った時の名前 -->
             <div id="st-area" hidden></div>
-            <p id="st-help" class="pc-only">WASD：移動　E / Enter：話す・調べる　左クリック / Space：攻撃　右クリック / C：回避　Esc：メニュー</p>
+            <p id="st-help" class="pc-only">WASD：移動　E / Enter：話す・調べる　左クリック / Space：攻撃　右クリック / C：回避　I：バッグ　Esc：メニュー</p>
             <!-- 人・物の近く：話す・調べるボタン -->
             <button class="ui-btn" id="st-act" type="button" hidden>話す</button>
-            <!-- 操作の説明（チュートリアル） -->
-            <div id="st-hint" hidden><b>操作</b><span id="st-hint-text"></span><button class="ui-btn" id="st-hint-close" type="button" aria-label="閉じる">✕</button></div>
-            <div id="st-toast"></div>
             <!-- 会話の窓（画面のどこを押しても次へ。選ぶ物はボタン） -->
             <div id="st-dialog" hidden>
                 <div id="std-catch"></div>
@@ -783,20 +788,25 @@
                 <div id="stl-list"></div>
                 <button class="ui-btn st-btn back" id="stl-close" type="button" data-nav>閉じる</button>
             </div>
-            <!-- メニュー（Esc / P / 右上の ‖ ボタン。開いている間はゲームが止まる） -->
+            <!-- メニュー（開いている間はゲームが止まる）
+                 バッグ（左下のバッグのボタン・I キー）：持ち物・装備・魔法
+                 一時停止（右上の ‖ ボタン・Esc / P）：クエスト・ワールドマップ・会話ログ・セーブ・設定・メインメニューへ -->
             <div id="st-menu" hidden>
                 <div id="stm-panel">
                     <div class="stm-side">
+                        <div id="stm-title"></div>
                         <div id="stm-hero"></div>
-                        <button class="ui-btn st-btn primary" type="button" data-nav data-stm="resume">再開する</button>
-                        <button class="ui-btn st-btn" type="button" data-nav data-stm="items">持ち物</button>
-                        <button class="ui-btn st-btn" type="button" data-nav data-stm="equip">装備</button>
-                        <button class="ui-btn st-btn" type="button" data-nav data-stm="magic">魔法</button>
-                        <button class="ui-btn st-btn" type="button" data-nav data-stm="quests">クエスト</button>
-                        <button class="ui-btn st-btn" type="button" data-nav data-stm="world">ワールドマップ</button>
-                        <button class="ui-btn st-btn" type="button" data-nav data-stm="log">会話ログ</button>
-                        <button class="ui-btn st-btn" type="button" data-nav data-stm="save">セーブ</button>
-                        <button class="ui-btn st-btn back" type="button" data-nav data-stm="exit">メインメニューへ</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="bag" data-stm="items">持ち物</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="bag" data-stm="equip">装備</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="bag" data-stm="magic">魔法</button>
+                        <button class="ui-btn st-btn primary" type="button" data-nav data-group="pause" data-stm="resume">再開する</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="pause" data-stm="quests">クエスト</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="pause" data-stm="world">ワールドマップ</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="pause" data-stm="log">会話ログ</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="pause" data-stm="save">セーブ</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="pause" data-stm="settings">設定</button>
+                        <button class="ui-btn st-btn back" type="button" data-nav data-group="pause" data-stm="exit">メインメニューへ</button>
+                        <button class="ui-btn st-btn back stm-close" type="button" data-nav data-group="bag" data-stm="resume">閉じる</button>
                     </div>
                     <div id="stm-body"></div>
                 </div>
@@ -847,6 +857,18 @@
         <div id="magic-palette-center"></div>
     </div>
     
+    <!-- メインストーリーのバッグ（持ち物・装備・魔法）。スマホはスティックの右下、PC はゲーム画面の左下（story_ui.js の layout）
+         スティックより手前に出すので、ゲーム画面の外に置く -->
+    <button id="st-bag" class="ui-btn" type="button" aria-label="バッグ（持ち物・装備・魔法）">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="bag-handle" d="M8.6 7V5.2a3.4 3.4 0 0 1 6.8 0V7h-1.8V5.2a1.6 1.6 0 0 0-3.2 0V7z"/>
+            <path class="bag-body" d="M6.4 6.6h11.2a2.6 2.6 0 0 1 2.6 2.6v9.4a2.8 2.8 0 0 1-2.8 2.8H6.6a2.8 2.8 0 0 1-2.8-2.8V9.2a2.6 2.6 0 0 1 2.6-2.6z"/>
+            <path class="bag-flap" d="M3.8 9.4h16.4v3.4a2.2 2.2 0 0 1-2.2 2.2H6a2.2 2.2 0 0 1-2.2-2.2z"/>
+            <rect class="bag-clasp" x="10.5" y="13" width="3" height="3.4" rx="0.7"/>
+        </svg>
+        <small class="pc-only">I</small>
+    </button>
+    
     <!-- 全画面ボタン（全画面にできるブラウザだけ表示） -->
     <button id="fullscreen-btn" type="button" aria-label="全画面表示">⛶</button>
     
@@ -869,50 +891,50 @@
     
     <!-- Scripts -->
     <!-- 新しい版が出たら読み直す（スマホで古いまま遊ばないように） -->
-    <script src="js/updater.js?v=202612311445"></script>
-    <script src="js/utils.js?v=202612311445"></script>
-    <script src="js/input.js?v=202612311445"></script>
-    <script src="js/sound.js?v=202612311445"></script>
-    <script src="js/assets.js?v=202612311445"></script>
-    <script src="js/character_select.js?v=202612311445"></script>
-    <script src="js/map_tileset.js?v=202612311445"></script>
-    <script src="js/player.js?v=202612311445"></script>
-    <script src="js/enemy.js?v=202612311445"></script>
-    <script src="js/magic.js?v=202612311445"></script>
-    <script src="js/damage_numbers.js?v=202612311445"></script>
-    <script src="js/map.js?v=202612311445"></script>
-    <script src="js/arena_map.js?v=202612311445"></script>
-    <script src="js/ruins_map.js?v=202612311445"></script>
-    <script src="js/battlefield_map.js?v=202612311445"></script>
-    <script src="js/tavern_map.js?v=202612311445"></script>
-    <script src="js/story_data.js?v=202612311445"></script>
-    <script src="js/story_map.js?v=202612311445"></script>
-    <script src="js/battle_mode.js?v=202612311445"></script>
-    <script src="js/online_config.js?v=202612311445"></script>
-    <script src="js/account.js?v=202612311445"></script>
+    <script src="js/updater.js?v=202612311551"></script>
+    <script src="js/utils.js?v=202612311551"></script>
+    <script src="js/input.js?v=202612311551"></script>
+    <script src="js/sound.js?v=202612311551"></script>
+    <script src="js/assets.js?v=202612311551"></script>
+    <script src="js/character_select.js?v=202612311551"></script>
+    <script src="js/map_tileset.js?v=202612311551"></script>
+    <script src="js/player.js?v=202612311551"></script>
+    <script src="js/enemy.js?v=202612311551"></script>
+    <script src="js/magic.js?v=202612311551"></script>
+    <script src="js/damage_numbers.js?v=202612311551"></script>
+    <script src="js/map.js?v=202612311551"></script>
+    <script src="js/arena_map.js?v=202612311551"></script>
+    <script src="js/ruins_map.js?v=202612311551"></script>
+    <script src="js/battlefield_map.js?v=202612311551"></script>
+    <script src="js/tavern_map.js?v=202612311551"></script>
+    <script src="js/story_data.js?v=202612311551"></script>
+    <script src="js/story_map.js?v=202612311551"></script>
+    <script src="js/battle_mode.js?v=202612311551"></script>
+    <script src="js/online_config.js?v=202612311551"></script>
+    <script src="js/account.js?v=202612311551"></script>
     <!-- マルチプレイの通信（supabase-js 2.118.0 を同じサーバーから読む・Realtime の WebSocket） -->
-    <script src="js/vendor/supabase.js?v=202612311445"></script>
-    <script src="js/net.js?v=202612311445"></script>
-    <script src="js/settings.js?v=202612311445"></script>
-    <script src="js/boss_data.js?v=202612311445"></script>
-    <script src="js/boss_ai.js?v=202612311445"></script>
-    <script src="js/golem_ai.js?v=202612311445"></script>
-    <script src="js/armor_ai.js?v=202612311445"></script>
-    <script src="js/battle_records.js?v=202612311445"></script>
-    <script src="js/boss_battle.js?v=202612311445"></script>
-    <script src="js/tavern.js?v=202612311445"></script>
-    <script src="js/mp_battle.js?v=202612311445"></script>
-    <script src="js/coop_down.js?v=202612311445"></script>
-    <script src="js/pvp_battle.js?v=202612311445"></script>
-    <script src="js/watch.js?v=202612311445"></script>
-    <script src="js/story_ui.js?v=202612311445"></script>
-    <script src="js/story_scene.js?v=202612311445"></script>
-    <script src="js/title_atlas.js?v=202612311445"></script>
-    <script src="js/screens.js?v=202612311445"></script>
-    <script src="js/minimap.js?v=202612311445"></script>
-    <script src="js/ui.js?v=202612311445"></script>
-    <script src="js/game.js?v=202612311445"></script>
-    <script src="js/touch_controls.js?v=202612311445"></script>
-    <script src="js/main.js?v=202612311445"></script>
+    <script src="js/vendor/supabase.js?v=202612311551"></script>
+    <script src="js/net.js?v=202612311551"></script>
+    <script src="js/settings.js?v=202612311551"></script>
+    <script src="js/boss_data.js?v=202612311551"></script>
+    <script src="js/boss_ai.js?v=202612311551"></script>
+    <script src="js/golem_ai.js?v=202612311551"></script>
+    <script src="js/armor_ai.js?v=202612311551"></script>
+    <script src="js/battle_records.js?v=202612311551"></script>
+    <script src="js/boss_battle.js?v=202612311551"></script>
+    <script src="js/tavern.js?v=202612311551"></script>
+    <script src="js/mp_battle.js?v=202612311551"></script>
+    <script src="js/coop_down.js?v=202612311551"></script>
+    <script src="js/pvp_battle.js?v=202612311551"></script>
+    <script src="js/watch.js?v=202612311551"></script>
+    <script src="js/story_ui.js?v=202612311551"></script>
+    <script src="js/story_scene.js?v=202612311551"></script>
+    <script src="js/title_atlas.js?v=202612311551"></script>
+    <script src="js/screens.js?v=202612311551"></script>
+    <script src="js/minimap.js?v=202612311551"></script>
+    <script src="js/ui.js?v=202612311551"></script>
+    <script src="js/game.js?v=202612311551"></script>
+    <script src="js/touch_controls.js?v=202612311551"></script>
+    <script src="js/main.js?v=202612311551"></script>
 </body>
 </html>

@@ -183,6 +183,7 @@ const Account = {
             magic: (Array.isArray(s.magic) ? s.magic : []).filter(m => typeof m === 'string' && /^magic_\d+$/.test(m)).slice(0, 40),
             slots: [0, 1, 2, 3, 4].map(i => (Array.isArray(s.slots) && typeof s.slots[i] === 'string' && /^magic_\d+$/.test(s.slots[i]) ? s.slots[i] : null)),
             equip: {}, items: {}, quests: {}, flags: {}, taken: {}, mapStates: {}, regions: [],
+            tracked: id(s.tracked, 40),
             playTime: int(s.playTime, 0, 1e8, 0),
             savedAt: typeof s.savedAt === 'string' ? s.savedAt.slice(0, 40) : null,
             rev: int(s.rev, 0, 1e9, 0)

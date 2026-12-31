@@ -118,7 +118,7 @@ class StoryScene {
             chapter: 'prologue', map: 'twinmoon_forest', x: 1200, y: 1200, dir: 'down',
             level: 1, exp: 0, hp: null, sp: null, starStage: 0, magic: [], slots: [null, null, null, null, null],
             equip: { weapon: null, shield: null, head: null, body: null, legs: null, ...start.equip },
-            items: { ...start.items }, quests: {}, flags: {}, taken: {}, mapStates: {}, regions: [],
+            items: { ...start.items }, quests: {}, flags: {}, taken: {}, mapStates: {}, regions: [], tracked: null,
             playTime: 0, savedAt: null, rev: 0
         };
     }
@@ -588,6 +588,7 @@ class StoryScene {
         this.time += dt;
         this.state.playTime = (this.state.playTime || 0) + dt;
         this.map.update(dt);
+        this.ui.layout();
         const game = this.game, input = game.input, p = game.player;
         // 暗くする・明るくする
         if (this.fade && !this.fade.done) {
@@ -980,9 +981,31 @@ class StoryScene {
         return out;
     }
     
+    // 左上に出すクエスト：追跡しているクエスト（終わっていなければ）。なければ今のメインクエスト
+    trackedQuest() {
+        const id = this.state.tracked;
+        const q = id && this.state.quests[id];
+        const def = id && StoryData.quest(id);
+        if (q && def && ['active', 'reportable', 'achieved'].includes(q.s)) {
+            const rows = q.s === 'reportable'
+                ? [{ text: def.reportText || '報告する', met: false }]
+                : StoryQuests.visibleObjectives(this.state, def).map(r => ({ text: StoryQuests.objectiveText(r), met: r.met }));
+            return { id, def, q, rows, tracked: true };
+        }
+        return this.currentMainQuest();
+    }
+    
+    setTracked(id) {
+        this.state.tracked = id || null;
+        this.updateQuestUI();
+        const def = id && StoryData.quest(id);
+        this.ui.toast(def ? `追跡：${def.name}` : '追跡をやめました（メインクエストを出します）', 2.2);
+    }
+    
     updateQuestUI() {
-        const q = this.currentMainQuest();
-        this.ui.setQuest(q ? { kind: 'メインクエスト', name: q.def.name, rows: q.rows } : null);
+        const q = this.trackedQuest();
+        const kind = q ? `${StoryQuests.TYPE_LABELS[q.def.type] || ''}クエスト${q.tracked ? '・追跡中' : ''}` : '';
+        this.ui.setQuest(q ? { kind, name: q.def.name, rows: q.rows, tracked: !!q.tracked } : null);
     }
     
     showHint(id) {
@@ -1023,25 +1046,50 @@ class StoryScene {
     
     // ---------- メニュー（一時停止） ----------
     // game.js の togglePause から（Esc・P・右上の ‖ ボタン）
-    toggleMenu(force) {
-        const game = this.game;
-        if (this.ui._logFromMenu && this.ui.logOpen) {
+    // force：true＝開く / false＝閉じる / 省略＝切りかえ
+    // mode：'bag'（左下のバッグ・I キー）/ 'pause'（右上の ‖・Esc・P。省略した時もこれ）
+    // tab：開く中身（クエストの目標を押した時は 'quests'）
+    toggleMenu(force, mode, tab) {
+        const game = this.game, ui = this.ui;
+        if (ui._logFromMenu && ui.logOpen) {
             // メニューから開いた会話ログ：閉じてメニューに戻る
-            this.ui._logFromMenu = false;
-            this.ui.openLog(false);
-            this.ui.showMenu(true, null);
+            ui._logFromMenu = false;
+            ui.openLog(false);
+            ui.showMenu(true, 'pause', null);
+            game.input.resetAll();
             return;
         }
         if (this.isFrozen && !game.paused) return;
-        let open = force === undefined ? !this.ui.menuOpen : !!force;
-        // 中の画面（持ち物など）を開いている時の Esc：最初の画面に戻る
-        if (force === undefined && this.ui.menuOpen && this.ui.menuTab) { this.ui.openTab(null); playSE('ui_cancel'); return; }
-        if (open === !!this.ui.menuOpen) return;
-        game.paused = open;
-        if (window.soundManager) soundManager.setDuck(open);
+        if (ui.menuOpen) {
+            // 開いている時：別の種類を頼まれたら切りかえる・中身を頼まれたら開く
+            if (force === true || (mode && mode !== ui.menuMode)) {
+                if (force === false) return this.closeMenu();
+                ui.showMenu(true, mode || ui.menuMode, tab);
+                playSE('ui_select');
+                game.input.resetAll();
+                return;
+            }
+            // 一時停止のメニューで中の画面（クエストなど）を開いている時の Esc：最初の画面に戻る
+            if (force === undefined && !mode && ui.menuMode === 'pause' && ui.menuTab) { ui.openTab(null); playSE('ui_cancel'); return; }
+            this.closeMenu();
+            return;
+        }
+        if (force === false) return;
+        game.paused = true;
+        if (window.soundManager) soundManager.setDuck(true);
         playSE('ui_pause');
-        this.ui.showMenu(open);
-        if (!open) game.pauseNav = null;
+        ui.showMenu(true, mode || 'pause', tab);
+        game.input.resetAll();
+    }
+    
+    closeMenu() {
+        const game = this.game;
+        if (!this.ui.menuOpen) return;
+        game.paused = false;
+        if (window.soundManager) soundManager.setDuck(false);
+        playSE('ui_pause');
+        this.ui.showMenu(false);
+        game.pauseNav = null;
         game.input.resetAll();
     }
     

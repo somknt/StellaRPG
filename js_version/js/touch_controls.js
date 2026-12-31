@@ -104,8 +104,27 @@ const TouchControls = {
         
         // 動かさずに短くタップした時は、画面のタップとして扱う（スティックの場所にいる敵もターゲットにできる）
         let tapStart = null;
+        // スティックの場所の下にある「押せる物」（data-tap。メインストーリーのクエストの目標など）：スティックを出さずに、それを押す
+        const tapThrough = (e) => {
+            if (!document.elementsFromPoint) return null;
+            for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+                if (el === zone || zone.contains(el)) continue;
+                const t = el.closest && el.closest('[data-tap]');
+                if (t && !t.hidden && t.offsetParent !== null) return t;
+            }
+            return null;
+        };
+        // 押した所の物で指をはなしたら、それを押したことにする（スティックを動かそうとして押しただけの時は、はなした場所がずれるので押さない）
+        // そのあと、ブラウザが同じ所に送る本当のクリック（開いたメニューの上に落ちる）は捨てる
+        let tapEl = null, tapId = null;
+        this.suppressClickUntil = 0;
+        window.addEventListener('click', (e) => {
+            if (e.isTrusted && performance.now() < this.suppressClickUntil) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
         zone.addEventListener('pointerdown', (e) => {
-            if (activeId !== null) return;
+            if (activeId !== null || tapId !== null) return;
+            const through = tapThrough(e);
+            if (through) { tapEl = through; tapId = e.pointerId; e.preventDefault(); return; }
             activeId = e.pointerId;
             zone.setPointerCapture(e.pointerId);
             tapStart = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
@@ -139,12 +158,18 @@ const TouchControls = {
         
         const end = (e) => { if (e.pointerId === activeId) { tapStart = null; reset(); } };
         zone.addEventListener('pointerup', (e) => {
+            if (tapId !== null && e.pointerId === tapId) {
+                const t = tapEl;
+                tapEl = null; tapId = null;
+                if (t && tapThrough(e) === t) { this.suppressClickUntil = performance.now() + 700; t.click(); }
+                return;
+            }
             if (e.pointerId !== activeId) return;
             const tap = tapStart;
             if (tap && !tap.moved && performance.now() - tap.t <= this.TAP_MS) this.input.registerTap(tap.x, tap.y);
             end(e);
         });
-        zone.addEventListener('pointercancel', end);
+        zone.addEventListener('pointercancel', (e) => { if (e.pointerId === tapId) { tapEl = null; tapId = null; } end(e); });
         zone.addEventListener('lostpointercapture', end);
         
         this.resetStick = reset;

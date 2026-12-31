@@ -3427,7 +3427,7 @@ body[data-mode="story"][data-state="playing"] #story-ui.show { display: block; }
 /* HUD：星力が未解放の間は MP と魔法の札を出さない（MP の場所に「星力 未解放」） */
 body[data-mode="story"][data-starpower="0"] #sp-bar,
 body[data-mode="story"][data-starpower="0"] #sp-text,
-body[data-mode="story"][data-starpower="0"] #magic-info { visibility: hidden; }
+body[data-mode="story"][data-starpower="0"] #magic-info { display: none; }
 body[data-mode="story"][data-starpower="0"] #status-panel::after {
     content: '星力　未解放';
     position: absolute;
@@ -3452,27 +3452,86 @@ body.touch[data-mode="story"][data-safe="1"] #action-buttons { display: none; }
 body[data-mode="story"][data-starpower="0"] #btn-magic,
 body[data-mode="story"][data-starpower="0"] #btn-magic-switch { display: none !important; }
 body.touch[data-mode="story"][data-stbusy="1"] #touch-controls { display: none !important; }
+/* メニュー・会話ログを開いている間：スティック（左半分の操作の場所）・右上のボタン・バッグを出さない（メニューのボタンを押せるように） */
+body.st-menu-open #touch-controls, body.st-log-open #touch-controls { display: none !important; }
+body.st-menu-open #pause-btn, body.st-menu-open #settings-btn,
+body.st-log-open #pause-btn, body.st-log-open #settings-btn { display: none !important; }
 
-/* 上のまん中：今のメインクエスト */
-#st-quest {
+/* バッグのボタン（持ち物・装備・魔法）。ゲーム画面の外（スティックより手前）に置く
+   スマホ：スティックのいつもの場所の右下 / PC：ゲーム画面の左下（大きさと場所は story_ui.js の layout） */
+#st-bag {
+    display: none;
+    position: fixed;
+    z-index: 55;
+    width: clamp(52px, 15vmin, 78px);
+    height: clamp(52px, 15vmin, 78px);
+    left: calc(env(safe-area-inset-left, 0px) + 6vmin + clamp(110px, 34vmin, 180px) + 1vmin);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 3vmin);
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 3px solid #c9a24a;
+    background: radial-gradient(circle at 40% 35%, rgba(70, 44, 20, 0.92), rgba(24, 14, 6, 0.92));
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+#st-bag svg { width: 62%; height: 62%; }
+#st-bag .bag-handle, #st-bag .bag-body { fill: #ffd76a; }
+#st-bag .bag-flap { fill: #c9902e; }
+#st-bag .bag-clasp { fill: #3a2412; }
+#st-bag small { position: absolute; right: -4px; bottom: -4px; padding: 0 6px; font-size: 12px; font-family: 'DotGothic16', sans-serif; color: #2a1606; background: #ffe9a0; border: 2px solid #5a3408; border-radius: 4px; }
+#st-bag:hover, #st-bag.pressed { border-color: #ffe9a0; background: radial-gradient(circle at 40% 35%, rgba(110, 72, 28, 0.95), rgba(40, 24, 10, 0.95)); }
+body[data-mode="story"][data-state="playing"] #st-bag { display: flex; }
+body[data-mode="story"][data-stbusy="1"] #st-bag, body[data-stcine="1"] #st-bag, body.st-menu-open #st-bag, body.st-log-open #st-bag,
+body.settings-open #st-bag, body.portrait #st-bag { display: none !important; }
+
+/* 左の列：HP・ST・星力・レベルの下（top は story_ui.js の layout が入れる）。今のクエスト → 操作の説明 → 知らせ */
+#st-left {
     position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%) scale(var(--hud-scale, 1));
-    transform-origin: top center;
-    min-width: 300px;
-    max-width: 520px;
-    padding: 7px 18px 8px;
-    background: linear-gradient(180deg, rgba(30, 18, 10, 0.82), rgba(14, 8, 4, 0.82));
+    left: 12px;
+    top: 190px;
+    width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+    transform: scale(calc(var(--hud-scale, 1) * 0.8));
+    transform-origin: top left;
+}
+#st-left > * { transition: opacity 0.2s; }
+/* 主人公が重なった：うすくして後ろを見せる（PC はマウスを乗せると元にもどる） */
+#st-left > .st-thru { opacity: 0.25; }
+#st-left > .st-thru:hover { opacity: 1; }
+body[data-mode="story"] #hud-left { transition: opacity 0.2s; }
+body[data-mode="story"] #hud-left.st-thru { opacity: 0.3; }
+/* 今のクエスト（押すとクエストのメニュー） */
+#st-quest {
+    display: block;
+    width: 100%;
+    padding: 7px 14px 8px;
+    font-family: inherit;
+    text-align: left;
+    color: inherit;
+    background: linear-gradient(180deg, rgba(30, 18, 10, 0.84), rgba(14, 8, 4, 0.84));
     border: 2px solid rgba(201, 162, 74, 0.85);
     border-radius: 10px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+    pointer-events: auto;
 }
+#st-quest:hover { border-color: #ffe9a0; background: linear-gradient(180deg, rgba(60, 38, 16, 0.9), rgba(24, 14, 6, 0.9)); }
+#st-quest.tracked { border-color: #9fd0ff; }
 #st-quest.flash { animation: st-quest-flash 1s ease-out; }
 @keyframes st-quest-flash { 0% { box-shadow: 0 0 0 3px #ffe9a0, 0 0 24px rgba(255, 215, 106, 0.9); } 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); } }
-.stq-head { display: flex; align-items: baseline; gap: 10px; }
-#stq-kind { font-size: 12px; letter-spacing: 2px; color: #1e1206; background: #e8c060; padding: 0 7px; border-radius: 4px; }
+.stq-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+#stq-kind { font-size: 12px; letter-spacing: 1px; color: #1e1206; background: #e8c060; padding: 0 7px; border-radius: 4px; }
+#st-quest.tracked #stq-kind { background: #9fd0ff; }
 #stq-name { font-size: 18px; letter-spacing: 2px; color: #ffd76a; font-weight: normal; }
+.stq-more { margin-left: auto; font-size: 12px; color: rgba(255, 233, 160, 0.75); }
 .stq-row { font-size: 15px; line-height: 1.5; color: #fff6e0; }
 .stq-row.met { color: #a8e8a0; }
 body[data-stbusy="1"] #st-quest, body[data-stcine="1"] #st-quest { display: none !important; }
@@ -3549,48 +3608,41 @@ body.touch #st-act {
 /* 戦うマップ：攻撃のボタンの上 */
 body.touch[data-safe="0"] #st-act { bottom: calc(60px + 34vmin); }
 
-/* 操作の説明 */
+/* 操作の説明（左の列。今のクエストの下） */
 #st-hint {
-    position: absolute;
-    right: 16px;
-    top: 250px;
-    max-width: 380px;
+    width: 100%;
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 10px 12px 10px 14px;
+    padding: 9px 10px 9px 12px;
     background: rgba(14, 18, 46, 0.9);
     border: 2px solid #8fb4ff;
     border-radius: 10px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
-    transform: scale(var(--hud-scale, 1));
-    transform-origin: top right;
 }
 #st-hint.show { animation: st-hint-in 0.35s ease-out; }
-@keyframes st-hint-in { from { opacity: 0; transform: translateX(20px) scale(var(--hud-scale, 1)); } }
+@keyframes st-hint-in { from { opacity: 0; transform: translateX(-16px); } }
 #st-hint b { flex: none; font-weight: normal; font-size: 13px; color: #14183a; background: #9fc0ff; padding: 1px 6px; border-radius: 4px; }
-#st-hint-text { font-size: 16px; line-height: 1.5; color: #eef2ff; }
-#st-hint-close { flex: none; font-family: inherit; font-size: 14px; color: #c8d4ff; background: none; border: none; cursor: pointer; padding: 0 2px; }
+#st-hint-text { flex: 1; font-size: 16px; line-height: 1.5; color: #eef2ff; }
+#st-hint-close { flex: none; font-family: inherit; font-size: 16px; color: #c8d4ff; background: none; border: none; cursor: pointer; padding: 0 4px; }
 body[data-stcine="1"] #st-hint { display: none !important; }
 
-/* 知らせ（手に入れた・クエスト開始など） */
+/* 知らせ（手に入れた・クエスト開始など。左の列のいちばん下） */
 #st-toast {
-    position: absolute;
-    left: 50%;
-    bottom: 120px;
-    transform: translateX(-50%);
-    padding: 8px 22px;
-    font-size: 19px;
+    max-width: 100%;
+    padding: 7px 16px;
+    font-size: 17px;
     letter-spacing: 1px;
+    line-height: 1.4;
     color: #fff6de;
-    background: rgba(20, 12, 6, 0.88);
+    background: rgba(20, 12, 6, 0.9);
     border: 2px solid #c9a24a;
-    border-radius: 22px;
-    white-space: nowrap;
+    border-radius: 18px;
     opacity: 0;
 }
 #st-toast.show { animation: st-toast var(--sec, 2.6s) ease-out forwards; }
-@keyframes st-toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 10% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes st-toast { 0% { opacity: 0; transform: translateX(-12px); } 10% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+#st-left > #st-toast.st-thru { opacity: 0.25; animation: none; }
 
 /* 会話の窓 */
 #st-dialog { position: absolute; inset: 0; }
@@ -3812,3 +3864,26 @@ body.touch #std-text { font-size: 28px; }
 #story-ow-yes { color: #fff0ec; background: linear-gradient(180deg, rgba(170, 50, 36, 0.95), rgba(96, 22, 14, 0.95)); border-color: #ff9a7a; }
 #scr-story-new .hero-cards { margin-top: 6px; }
 #scr-story-new .profile-name { margin-top: 10px; }
+
+/* メニューの上の名前（バッグ / メニュー） */
+#stm-title { font-size: 15px; letter-spacing: 4px; color: #1e1206; background: #e8c060; align-self: flex-start; padding: 1px 12px; border-radius: 4px; }
+#st-menu[data-mode="bag"] #stm-title { background: #a8e8a0; }
+.stm-side .st-btn[hidden] { display: none !important; }
+.stm-close { margin-top: auto; }
+/* クエスト：上がくわしい内容、下が一覧 */
+.stmq-detail { padding: 12px 14px; background: rgba(0, 0, 0, 0.28); border: 2px solid rgba(201, 162, 74, 0.6); border-radius: 10px; display: flex; flex-direction: column; gap: 4px; }
+.stmq-detail.reportable { border-color: #ffd76a; }
+.stmq-detail .stmq-head b { font-size: 22px; }
+.stmq-sec { margin-top: 6px; font-size: 13px; letter-spacing: 2px; color: #c9b8ff; border-bottom: 1px solid rgba(201, 184, 255, 0.3); }
+.stmq-track { font-size: 12px; padding: 1px 8px; border-radius: 10px; color: #0e1a2a; background: #9fd0ff; }
+.stmq-trackbtn { margin-top: 8px; justify-content: center; }
+.stmq-trackbtn.on { color: #0e1a2a; background: linear-gradient(180deg, #c8e6ff, #7fb4e8); border-color: #e6f4ff; }
+.stmq-listtitle { margin-top: 10px; }
+.stmq-row { padding: 7px 12px; font-size: 17px; }
+.stmq-row.sel { border-color: #ffd76a; background: rgba(201, 162, 74, 0.22); }
+.stmq-row.done { opacity: 0.6; }
+.stmq-row.reportable .stmq-state, .stmq-detail.reportable .stmq-state { background: #ffd76a; color: #1e1206; }
+.stmq-row.active .stmq-state, .stmq-row.achieved .stmq-state,
+.stmq-detail.active .stmq-state, .stmq-detail.achieved .stmq-state { background: #4a7ad8; color: #fff; }
+/* メインストーリーの最初の画面：「はじめから」の確かめは、押した時だけ出す（出している間は上の画面をかくす） */
+#scr-story .menu-panel[hidden] { display: none !important; }

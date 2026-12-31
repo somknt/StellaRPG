@@ -625,6 +625,8 @@ class Game {
             const justClosedPalette = performance.now() - (this.input.paletteClosedAt || 0) < 200;
             // 観戦：Esc で観戦をやめて酒場へ
             if (this.watching && this.input.isKeyPressed('Escape') && !battle.isOver) { this.leaveBattle('tavern'); return; }
+            // メインストーリー：I / B でバッグ（持ち物・装備・魔法）
+            if (battle.isStory && (this.input.isKeyPressed('KeyI') || this.input.isKeyPressed('KeyB'))) battle.toggleMenu(undefined, 'bag');
             if ((this.input.isKeyPressed('Escape') && !justClosedPalette) || this.input.isKeyPressed('KeyP')) {
                 if (!this.input.paletteOpen) this.togglePause();
             } else if ((this.paused || this.onlineMenu) && this.pauseNav) {

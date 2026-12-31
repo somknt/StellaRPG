@@ -38,7 +38,8 @@ class UINav {
         this.refresh();
     }
     
-    isSkip(el) { return el.disabled || el.dataset.navSkip !== undefined; }
+    // 押せない項目・かくしている項目（hidden の中）は選ばない
+    isSkip(el) { return el.disabled || el.dataset.navSkip !== undefined || !!(el.closest && el.closest('[hidden]')); }
     get current() { return this.items[this.index] || null; }
     
     setIndex(i) {
@@ -1987,7 +1988,7 @@ class ScreenManager {
         const c = this.$('story-confirm'), m = this.$('story-main');
         if (c) c.hidden = !v;
         if (m) m.hidden = !!v;
-        if (this.current === 'story') this.nav = new UINav(v ? c : this.$('scr-story'), 'vertical');
+        if (this.current === 'story') this.nav = new UINav(v ? c : m, 'vertical');
     }
     
     storyNew() {
