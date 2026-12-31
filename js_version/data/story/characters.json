@@ -1,0 +1,55 @@
+{
+  "comment": "メインストーリーの登場人物。name は会話の名前（{player} は主人公の名前）。look は正式な絵がない間の仮の見た目（コードで描く）。portrait / sprite は assets.json のキーの頭。決まっていない設定は書かない（docs/story-characters.md の TODO）",
+  "characters": {
+    "hero": { "name": "{player}", "kind": "hero", "portrait": "portrait.hero_{gender}" },
+    "emma": {
+      "name": "エマ", "kind": "human", "portrait": "portrait.emma", "sprite": "actor.emma",
+      "look": { "skin": "#f2cfae", "hair": "#8a5a34", "hairStyle": "bun", "cloth": "#6f8f5a", "apron": "#efe4c8", "eye": "#5a3a22" }
+    },
+    "serena": {
+      "name": "セレナ", "kind": "star", "portrait": "portrait.serena", "sprite": "actor.serena",
+      "look": { "skin": "#f4e2da", "hair": "#c9d6ff", "hairStyle": "long", "cloth": "#3d4f8f", "trim": "#bfe0ff", "eye": "#ffcf6a", "glow": "#9fc8ff" }
+    },
+    "leon": {
+      "name": "レオン", "kind": "human", "portrait": "portrait.leon", "sprite": "actor.leon",
+      "look": { "skin": "#e9c29c", "hair": "#3a2a1e", "hairStyle": "short", "cloth": "#8b9099", "cape": "#7a2e2e", "eye": "#3a4a6a", "sword": true }
+    },
+    "baby": { "name": "赤ん坊", "kind": "baby", "sprite": "actor.baby", "look": { "cloth": "#e8e0f4", "skin": "#f6d8c4" } },
+    "chief": {
+      "name": "村長", "kind": "human", "portrait": "portrait.chief", "sprite": "actor.chief",
+      "look": { "skin": "#e7c4a2", "hair": "#d8d8d0", "hairStyle": "bald", "beard": "#e8e8e0", "cloth": "#7a5a8a", "eye": "#3a3a3a" }
+    },
+    "shopkeeper": {
+      "name": "雑貨屋のおばさん", "kind": "human", "portrait": "portrait.shopkeeper", "sprite": "actor.shopkeeper",
+      "look": { "skin": "#f0c8a4", "hair": "#b0602c", "hairStyle": "bun", "cloth": "#b5523b", "apron": "#f2e6cf", "eye": "#4a2a1a" }
+    },
+    "farmer": {
+      "name": "畑のおじさん", "kind": "human", "portrait": "portrait.farmer", "sprite": "actor.farmer",
+      "look": { "skin": "#d9a57c", "hair": "#4a3420", "hairStyle": "hat", "hat": "#d8b860", "cloth": "#5a7a9a", "eye": "#2a2a2a" }
+    },
+    "granny": {
+      "name": "井戸端のおばあさん", "kind": "human", "portrait": "portrait.granny", "sprite": "actor.granny",
+      "look": { "skin": "#ecc8a8", "hair": "#e4e0e8", "hairStyle": "bun", "cloth": "#8a6a9a", "shawl": "#c9b48a", "eye": "#3a3a3a" }
+    },
+    "kid": {
+      "name": "村の子ども", "kind": "human", "portrait": "portrait.kid", "sprite": "actor.kid", "small": true,
+      "look": { "skin": "#f4d0ae", "hair": "#c0782c", "hairStyle": "short", "cloth": "#d8a03a", "eye": "#3a2a1a" }
+    },
+    "woodcutter": {
+      "name": "木こりのお兄さん", "kind": "human", "portrait": "portrait.woodcutter", "sprite": "actor.woodcutter",
+      "look": { "skin": "#d8a27a", "hair": "#2a2018", "hairStyle": "short", "cloth": "#5a7a3a", "eye": "#2a2a2a" }
+    },
+    "girl": {
+      "name": "村の娘", "kind": "human", "portrait": "portrait.girl", "sprite": "actor.girl",
+      "look": { "skin": "#f4d6b8", "hair": "#e0b050", "hairStyle": "long", "cloth": "#d87a8a", "eye": "#3a5a7a" }
+    },
+    "pursuer": {
+      "name": "追手", "kind": "human", "sprite": "actor.pursuer",
+      "look": { "skin": "#c8a080", "hair": "#2a2a30", "hairStyle": "hood", "hood": "#3a3a46", "cloth": "#4a4a56", "eye": "#202020", "torch": true }
+    },
+    "hooded": {
+      "name": "フードの人物", "kind": "star", "portrait": "portrait.hooded", "sprite": "actor.hooded",
+      "look": { "skin": "#e8d8d0", "hair": "#2a2440", "hairStyle": "hood", "hood": "#2c2848", "cloth": "#3a3460", "eye": "#ffcf6a" }
+    }
+  }
+}

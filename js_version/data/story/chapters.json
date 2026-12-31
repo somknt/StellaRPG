@@ -1,0 +1,17 @@
+{
+  "comment": "章の並び。status：playable（遊べる）/ planned（これから作る。データの枠だけ）。start：章の最初のイベント（events.json）。決まっていない内容は docs/story-chapters.md の TODO",
+  "chapters": [
+    { "id": "prologue", "no": "序章", "title": "二つの月の下で", "region": "twinmoon_forest", "status": "playable", "start": "prologue" },
+    { "id": "ch1", "no": "第1章", "title": "失われた日常", "region": "tium", "status": "playable", "start": "ch1_start", "quests": ["main_001", "main_002", "main_003", "main_004", "main_005", "main_006"] },
+    { "id": "ch2", "no": "第2章", "title": "旅立ちの風", "region": "wentran", "status": "planned" },
+    { "id": "ch3", "no": "第3章", "title": "白き正義の裏側", "region": "regia", "status": "planned" },
+    { "id": "ch4", "no": "第4章", "title": "星の力", "region": "misty_forest", "status": "planned" },
+    { "id": "ch5", "no": "第5章", "title": "文明の光と影", "region": "star_mine", "status": "planned" },
+    { "id": "ch6", "no": "第6章", "title": "忘れられた記憶", "region": "stella_anti", "status": "planned" },
+    { "id": "ch7", "no": "第7章", "title": "海を越えた真実", "region": "uramary", "status": "planned" },
+    { "id": "ch8", "no": "第8章", "title": "砂に眠る歴史", "region": "wizdezeel", "status": "planned" },
+    { "id": "ch9", "no": "第9章", "title": "終わらぬ戦争", "region": "argenz", "status": "planned" },
+    { "id": "ch10", "no": "第10章", "title": "星を喰らう闇", "region": "eclinigup", "status": "planned" },
+    { "id": "final", "no": "最終章", "title": "星の子", "region": "stellarox", "status": "planned" }
+  ]
+}

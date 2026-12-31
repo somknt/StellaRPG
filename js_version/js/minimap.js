@@ -27,6 +27,8 @@ class Minimap {
             const m = g.tavern.map;
             return { map: m, cam: g.tavern.camera.position, W: m.width * m.tileSize, H: m.height * m.tileSize, tavern: g.tavern };
         }
+        // メインストーリー：回想・一枚絵・家の中では出さない（story_scene.js の hideMinimap）
+        if (g.activeBattle && g.activeBattle.hideMinimap) return null;
         if (g.isArena && g.isArena() && g.map) {
             const m = g.map;
             return { map: m, cam: g.camera.position, W: m.width * m.tileSize, H: m.height * m.tileSize, tavern: null };

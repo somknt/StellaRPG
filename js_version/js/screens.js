@@ -565,7 +565,9 @@ class ScreenManager {
         profile:        { id: 'scr-profile',  nav: 'grid',                             bgm: 'bgm_title' },
         main_menu:      { id: 'scr-menu',     nav: 'vertical', back: 'title',          bgm: 'bgm_title' },
         account_info:   { id: 'scr-accinfo',  nav: 'vertical', back: 'main_menu',      bgm: 'bgm_title' },
+        // メインストーリー：はじめから・つづきから（story_scene.js）/ はじめから：主人公と名前
         story:          { id: 'scr-story',    nav: 'vertical', back: 'main_menu',      bgm: 'bgm_title' },
+        story_new:      { id: 'scr-story-new', nav: 'grid',    back: 'story',          bgm: 'bgm_title' },
         battle_select:  { id: 'scr-battle',   nav: 'vertical', back: 'main_menu',      bgm: 'bgm_title' },
         monster_select: { id: 'scr-monster',  nav: 'grid',     back: 'battle_select',  bgm: 'bgm_select' },
         ranking:        { id: 'scr-ranking',  nav: 'grid',     back: 'monster_select', bgm: 'bgm_select' },
@@ -623,6 +625,8 @@ class ScreenManager {
         if (name === 'settings') this.refreshSettings();
         if (name === 'mp_prep') this.enterMpPrep(prev);
         if (name === 'pvp_rule') this.enterPvpRule();
+        if (name === 'story') this.enterStoryMenu();
+        if (name === 'story_new') this.enterStoryNew();
         // 最初の項目を選んだ状態にする（戻ってきた時は前に選んでいた所）
         UINav.quietUntil = performance.now() + ScreenManager.FADE_MS + 400;
         this.nav = def.nav ? new UINav(el, def.nav) : null;
@@ -728,6 +732,7 @@ class ScreenManager {
         this.bg.update(dt);
         if (this.current === 'monster_select') this.drawMonsterArt(dt);
         if (this.current === 'profile') this.drawHeroArt(dt);
+        if (this.current === 'story_new') this.drawHeroArt(dt, this.snArts);
         if (this.current === 'equip') this.drawEquipArt(dt);
         if (this.current === 'mp_prep' || this.current === 'pvp_rule') this.drawMpPrepArt(dt);
         if (this.tavernBackdrop) this.game.tavern.time += dt;
@@ -739,6 +744,8 @@ class ScreenManager {
         if (input.isKeyPressed('Escape') || input.isKeyPressed('Backspace')) {
             // PvP の対戦の設定：選ぶ画面を開いている時は、それを閉じるだけ
             if (this.current === 'pvp_rule' && this.pvsPicker) { this.closePvsPicker(); return; }
+            // メインストーリー：上書きの確かめを出している時は、それを閉じるだけ
+            if (this.current === 'story' && this.$('story-confirm') && !this.$('story-confirm').hidden) { playSE('ui_cancel'); this.showStoryConfirm(false); return; }
             if (this.backTarget()) playSE('ui_cancel');
             this.back();
             return;
@@ -814,6 +821,13 @@ class ScreenManager {
         on('menu-settings', () => this.go('settings'));
         on('menu-title', () => this.go('title'));
         on('story-back', () => this.go('main_menu'));
+        // メインストーリー
+        on('story-new', () => this.storyNew());
+        on('story-continue', (el) => this.storyContinue(el));
+        on('story-ow-yes', () => { this.showStoryConfirm(false); this.go('story_new'); });
+        on('story-ow-no', () => this.showStoryConfirm(false));
+        on('sn-ok', () => this.storyStart());
+        on('sn-back', () => this.go('story'));
         on('battle-solo', () => this.go(this.freeBattle ? 'equip' : 'monster_select'));
         on('battle-multi', () => this.openMultiplayer());
         on('battle-back', () => this.go('main_menu'));
@@ -868,10 +882,10 @@ class ScreenManager {
             const el = e.target;
             if (!InputManager.isTyping(el) || !el.closest('#screens')) return;
             if (e.key === 'Escape') { el.blur(); e.preventDefault(); return; }
-            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && el.id === 'profile-name-input') {
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && (el.id === 'profile-name-input' || el.id === 'sn-name')) {
                 e.preventDefault();
                 el.blur();
-                if (this.nav) this.nav.setIndex(this.nav.items.indexOf(this.$('profile-ok')));
+                if (this.nav) this.nav.setIndex(this.nav.items.indexOf(this.$(el.id === 'sn-name' ? 'sn-ok' : 'profile-ok')));
             }
         });
         document.addEventListener('focusin', (e) => {
@@ -1908,8 +1922,8 @@ class ScreenManager {
     }
     
     // 待機モーション（仮：立ち姿の画像が息をするように少し上下する。選ぶと小さく跳ねる）
-    drawHeroArt(dt) {
-        for (const a of this.heroArts) {
+    drawHeroArt(dt, arts = this.heroArts) {
+        for (const a of (arts || [])) {
             const g = a.canvas.getContext('2d');
             const W = a.canvas.width, H = a.canvas.height;
             g.clearRect(0, 0, W, H);
@@ -1932,6 +1946,122 @@ class ScreenManager {
                 g.beginPath(); g.arc(W / 2, H / 2 - hop, 40, 0, Math.PI * 2); g.fill();
             }
         }
+    }
+    
+    // ---------- メインストーリー（story_scene.js）----------
+    // はじめから・つづきから。進行は Account.data.story（ない時は「つづきから」を選べない）
+    enterStoryMenu() {
+        this.showStoryConfirm(false);
+        const status = this.$('story-status');
+        const refresh = () => {
+            const save = window.StoryScene ? StoryScene.savedStory() : null;
+            const cont = this.$('story-continue'), info = this.$('story-save-info'), nw = this.$('story-new');
+            const ready = !!(window.StoryData && StoryData.loaded);
+            if (nw) { nw.classList.toggle('disabled', !ready); }
+            if (cont) {
+                const can = !!save && ready;
+                cont.classList.toggle('disabled', !can);
+                cont.setAttribute('aria-disabled', can ? 'false' : 'true');
+                if (can) delete cont.dataset.navSkip; else cont.dataset.navSkip = '';
+            }
+            if (info) {
+                if (save && ready) {
+                    const ch = StoryData.chapter(save.chapter);
+                    const map = StoryData.map(save.map);
+                    info.textContent = `${save.hero.name}　Lv.${save.level}　${ch ? ch.no + '「' + ch.title + '」' : ''}　${map ? map.name : ''}`;
+                } else info.textContent = save ? '' : 'セーブデータはありません';
+            }
+            if (status) status.textContent = ready ? '' : (StoryData.error ? 'ストーリーのデータを読めませんでした。通信を確かめて、もう一度開いてください' : 'ストーリーを読みこんでいます…');
+        };
+        refresh();
+        if (window.StoryData && !StoryData.loaded) {
+            StoryData.load().then(() => {
+                if (this.current !== 'story') return;
+                refresh();
+                this.nav = new UINav(this.$('scr-story'), 'vertical');
+            }).catch(() => { if (this.current === 'story') refresh(); });
+        }
+    }
+    
+    showStoryConfirm(v) {
+        const c = this.$('story-confirm'), m = this.$('story-main');
+        if (c) c.hidden = !v;
+        if (m) m.hidden = !!v;
+        if (this.current === 'story') this.nav = new UINav(v ? c : this.$('scr-story'), 'vertical');
+    }
+    
+    storyNew() {
+        if (!window.StoryData || !StoryData.loaded) { playSE('ui_error'); this.toast('ストーリーを読みこんでいます。少し待ってください'); return; }
+        // もうセーブがある：上書きしてよいか確かめる
+        if (StoryScene.savedStory()) { this.showStoryConfirm(true); return; }
+        this.go('story_new');
+    }
+    
+    storyContinue(el) {
+        if (el && el.classList.contains('disabled')) { this.toast(StoryScene.savedStory() ? 'ストーリーを読みこんでいます。少し待ってください' : 'セーブデータがありません。「はじめから」で始めてください'); return; }
+        const game = this.game;
+        if (!game.story) game.story = new StoryScene(game);
+        this.transition(() => { this.hideAll(); game.story.start(null); });
+    }
+    
+    // はじめから：主人公（男の子・女の子）と名前。最初はプレイヤー登録の物
+    enterStoryNew() {
+        if (!this.snArts) {
+            this.snArts = [];
+            for (const g of ['male', 'female']) {
+                const card = this.$(`sn-${g}`);
+                if (!card) continue;
+                card.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (this.busy) return;
+                    pressEffect(card);
+                    this.selectStoryHero(g);
+                    if (this.nav) this.nav.setIndex(this.nav.items.indexOf(this.$('sn-name')));
+                });
+                this.snArts.push({ gender: g, card, canvas: card.querySelector('canvas'), hop: 0 });
+            }
+            const input = this.$('sn-name');
+            if (input) input.addEventListener('input', () => this.updateStoryNameCount());
+        }
+        const A = window.Account;
+        const input = this.$('sn-name');
+        if (input) input.value = A && A.playerName ? A.playerName : '';
+        this.selectStoryHero(A && A.hasProfile() ? A.gender : 'male');
+        this.updateStoryNameCount();
+        this.showError('sn-error', '');
+    }
+    
+    selectStoryHero(g) {
+        this.storyHero = g;
+        for (const a of this.snArts || []) {
+            const on = a.gender === g;
+            a.card.classList.toggle('selected', on);
+            if (on) a.hop = 0.35;
+        }
+    }
+    
+    updateStoryNameCount() {
+        const input = this.$('sn-name'), cnt = this.$('sn-count');
+        if (!input || !cnt) return;
+        const max = (window.Account && Account.NAME_MAX) || 10;
+        const n = [...input.value.trim()].length;
+        cnt.textContent = `${n}/${max}`;
+        cnt.classList.toggle('over', n > max);
+    }
+    
+    storyStart() {
+        const A = window.Account;
+        const input = this.$('sn-name');
+        const bad = A ? A.validateName(input.value) : null;
+        if (bad) {
+            playSE('ui_error');
+            this.showError('sn-error', A.message(bad).replace('プレイヤー名', '主人公の名前'));
+            return;
+        }
+        const name = A ? A.cleanName(input.value) : input.value.trim();
+        const game = this.game;
+        if (!game.story) game.story = new StoryScene(game);
+        this.transition(() => { this.hideAll(); game.story.start({ name, gender: this.storyHero || 'male' }); });
     }
     
     // 装備画面の「出撃する」：アカウントの主人公・プレイヤー名と、決めた装備でバトルを始める

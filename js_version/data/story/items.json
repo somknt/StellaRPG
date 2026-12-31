@@ -1,0 +1,13 @@
+{
+  "comment": "メインストーリーの持ち物。type：material（素材）/ consumable（使う物。heal で HP を回復）/ weapon・shield・head・body・legs（装備。power＝攻撃、def＝防御）/ key（大事な物）。icon は assets.json のキー（絵がない間は color の丸で出す）",
+  "items": {
+    "healing_herb": { "name": "薬草", "type": "material", "color": "#6fcf6a", "icon": "icon.healing_herb", "desc": "傷によく効く草。ティウムの西の森に生えている。母さんがいつも薬を作るのに使う。" },
+    "rabbit_horn":  { "name": "ウサギの角", "type": "material", "color": "#e8dcc0", "icon": "icon.rabbit_horn", "desc": "角ウサギの小さな角。かたくて、細工の材料になる。" },
+    "wolf_fang":    { "name": "狼の牙", "type": "material", "color": "#d8d8e0", "icon": "icon.wolf_fang", "desc": "草原狼の牙。するどい。" },
+    "wild_berry":   { "name": "森イチゴ", "type": "consumable", "heal": 15, "color": "#e0405a", "icon": "icon.wild_berry", "desc": "森でとれる甘い実。食べると HP が 15 回復する。" },
+    "bread":        { "name": "母さんのパン", "type": "consumable", "heal": 40, "color": "#d8a05a", "icon": "icon.bread", "desc": "母さんが焼いてくれたパン。食べると HP が 40 回復する。" },
+    "old_knife":    { "name": "古いナイフ", "type": "weapon", "power": 5, "color": "#c8c8d8", "icon": "icon.old_knife", "desc": "村で使っている小さなナイフ。森の魔物から身を守るくらいはできる。（攻撃 +5）" },
+    "cloth_clothes": { "name": "布の服", "type": "body", "def": 1, "color": "#a08a6a", "icon": "icon.cloth_clothes", "desc": "母さんが縫ってくれた、着なれた服。（防御 +1）" }
+  },
+  "start": { "items": { "old_knife": 1, "cloth_clothes": 1 }, "equip": { "weapon": "old_knife", "body": "cloth_clothes" } }
+}

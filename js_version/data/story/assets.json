@@ -1,0 +1,46 @@
+{
+  "comment": "メインストーリーの絵の置き場所（js_version/assets/story/ の下）。ここにあるファイルを置くと、次に遊んだ時から仮の絵の代わりに使う（ないファイルは仮の絵のまま。止まらない）。立ち絵・キャラの絵は、最初の1枚（portrait は _normal、actor は down_2）があるかを見てから、ほかを読む",
+  "base": "assets/story/",
+  "portraits": {
+    "dir": "portraits/",
+    "chars": ["hero_male", "hero_female", "emma", "serena", "leon", "chief", "shopkeeper", "farmer", "granny", "kid", "woodcutter", "girl", "hooded"],
+    "faces": ["normal", "smile", "sad", "pain", "surprised", "fear", "angry", "worry", "smile_weak"]
+  },
+  "actors": {
+    "dir": "actors/",
+    "chars": ["emma", "serena", "leon", "baby", "chief", "shopkeeper", "farmer", "granny", "kid", "woodcutter", "girl", "pursuer", "hooded"],
+    "dirs": ["down", "up", "left", "right"], "frames": 3,
+    "poses": ["sit", "lying", "hold"]
+  },
+  "cg": {
+    "twin_moons": "cg/twin_moons.png",
+    "war": "cg/war.png",
+    "life_together": "cg/life_together.png",
+    "baby_born": "cg/baby_born.png",
+    "pursuers": "cg/pursuers.png",
+    "hide_baby": "cg/hide_baby.png",
+    "emma_finds": "cg/emma_finds.png",
+    "emma_last": "cg/emma_last.png",
+    "chapter1_end": "cg/chapter1_end.png"
+  },
+  "maps": {
+    "tium.day": "maps/tium_day.png", "tium.dusk": "maps/tium_dusk.png", "tium.night": "maps/tium_night.png",
+    "emma_house.normal": "maps/emma_house_normal.png", "emma_house.ransacked": "maps/emma_house_ransacked.png",
+    "herb_forest.day": "maps/herb_forest_day.png",
+    "twinmoon_forest.day": "maps/twinmoon_forest_day.png", "twinmoon_forest.night": "maps/twinmoon_forest_night.png"
+  },
+  "props": {
+    "house": "props/house.png", "tree": "props/tree.png", "tree.moon": "props/tree_moon.png", "bush": "props/bush.png", "rock": "props/rock.png",
+    "well": "props/well.png", "lamp": "props/lamp.png", "bench": "props/bench.png", "sign": "props/sign.png", "barrel": "props/barrel.png",
+    "crate": "props/crate.png", "stall": "props/stall.png", "haystack": "props/haystack.png", "scarecrow": "props/scarecrow.png",
+    "woodpile": "props/woodpile.png", "planter": "props/planter.png", "cart": "props/cart.png", "fence_broken": "props/fence_broken.png",
+    "bed": "props/bed.png", "fireplace": "props/fireplace.png", "stove": "props/stove.png", "cupboard": "props/cupboard.png",
+    "table": "props/table.png", "chair": "props/chair.png", "shelf": "props/shelf.png", "chest": "props/chest.png", "plant": "props/plant.png",
+    "log": "props/log.png", "stump": "props/stump.png", "mushroom": "props/mushroom.png", "great_tree": "props/great_tree.png", "cave": "props/cave.png",
+    "herb": "props/herb.png", "berry": "props/berry.png"
+  },
+  "icons": {
+    "healing_herb": "icons/healing_herb.png", "rabbit_horn": "icons/rabbit_horn.png", "wolf_fang": "icons/wolf_fang.png",
+    "wild_berry": "icons/wild_berry.png", "bread": "icons/bread.png", "old_knife": "icons/old_knife.png", "cloth_clothes": "icons/cloth_clothes.png"
+  }
+}

@@ -11,6 +11,7 @@
 //   profile：{ name（プレイヤー名）, gender（'male' | 'female'）}。プレイヤー登録の画面で決めるまでは null
 //   loadout：装備画面の設定 { magic: [魔法の id か null を5つ], sword, shield, head, body, legs }
 //   battle ：バトルモードの記録（battle_records.js）{ coins, clears, records }
+//   story  ：メインストーリーの進行（story_scene.js。normalizeStory の形）。まだ遊んでいなければ null。バトルモードは変えない
 //   applied：もう当てた「できごと」の id（同じできごとを2回当てないように）
 //
 // 変更は「できごと」（{ t: 'profile' | 'loadout' | 'clear', ... }）にして、手元のデータに当ててからサーバーにも送る
@@ -157,7 +158,49 @@ const Account = {
         return { magic: [null, null, null, null, null], sword: 'knife', shield: null, head: null, body: null, legs: null };
     },
     blankData() {
-        return { v: 1, profile: null, loadout: this.blankLoadout(), battle: { coins: 0, clears: {}, records: {} }, applied: [] };
+        return { v: 1, profile: null, loadout: this.blankLoadout(), battle: { coins: 0, clears: {}, records: {} }, story: null, applied: [] };
+    },
+    // メインストーリーの進行（story_scene.js の StoryScene.snapshot）。バトルモードの記録・装備とは別
+    // 決まった形の物だけ残す（おかしな値・大きすぎる物は捨てる）。ない時は null
+    STORY_STATES: ['locked', 'available', 'active', 'achieved', 'reportable', 'done'],
+    normalizeStory(s) {
+        if (!s || typeof s !== 'object' || !s.hero || typeof s.hero !== 'object') return null;
+        const id = (v, max = 40) => (typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(v) && v.length <= max ? v : null);
+        const num = (v, lo, hi, d = 0) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+        const int = (v, lo, hi, d = 0) => Math.round(num(v, lo, hi, d));
+        const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+        const name = this.cleanName(s.hero.name) || '主人公';
+        const o = {
+            sv: 1,
+            hero: { name, gender: s.hero.gender === 'female' ? 'female' : 'male' },
+            chapter: id(s.chapter, 16) || 'prologue',
+            map: id(s.map, 32) || 'twinmoon_forest',
+            x: num(s.x, 0, 100000, 0), y: num(s.y, 0, 100000, 0),
+            dir: ['up', 'down', 'left', 'right'].includes(s.dir) ? s.dir : 'down',
+            level: int(s.level, 1, 99, 1), exp: int(s.exp, 0, 1e7, 0),
+            hp: Number.isFinite(s.hp) ? int(s.hp, 1, 1e5, 1) : null, sp: Number.isFinite(s.sp) ? int(s.sp, 0, 1e5, 0) : null,
+            starStage: int(s.starStage, 0, 4, 0),
+            magic: (Array.isArray(s.magic) ? s.magic : []).filter(m => typeof m === 'string' && /^magic_\d+$/.test(m)).slice(0, 40),
+            slots: [0, 1, 2, 3, 4].map(i => (Array.isArray(s.slots) && typeof s.slots[i] === 'string' && /^magic_\d+$/.test(s.slots[i]) ? s.slots[i] : null)),
+            equip: {}, items: {}, quests: {}, flags: {}, taken: {}, mapStates: {}, regions: [],
+            playTime: int(s.playTime, 0, 1e8, 0),
+            savedAt: typeof s.savedAt === 'string' ? s.savedAt.slice(0, 40) : null,
+            rev: int(s.rev, 0, 1e9, 0)
+        };
+        for (const k of ['weapon', 'shield', 'head', 'body', 'legs']) o.equip[k] = id(obj(s.equip)[k]);
+        const put = (src, dst, max, fn) => { let n = 0; for (const [k, v] of Object.entries(obj(src))) { if (n >= max || !id(k, 64)) continue; const x = fn(v); if (x !== undefined) { dst[k] = x; n++; } } };
+        put(s.items, o.items, 200, v => (Number.isFinite(v) && v > 0 ? Math.min(9999, Math.round(v)) : undefined));
+        put(s.flags, o.flags, 600, v => (v ? true : undefined));
+        put(s.taken, o.taken, 600, v => (v ? 1 : undefined));
+        put(s.mapStates, o.mapStates, 100, v => (typeof v === 'string' && /^[a-z_]{1,24}$/.test(v) ? v : undefined));
+        put(s.quests, o.quests, 200, v => {
+            if (!v || !this.STORY_STATES.includes(v.s)) return undefined;
+            const n = {};
+            for (const [k, c] of Object.entries(obj(v.n))) if (id(k, 40) && Number.isFinite(c)) n[k] = Math.max(0, Math.min(9999, Math.round(c)));
+            return { s: v.s, n };
+        });
+        o.regions = (Array.isArray(s.regions) ? s.regions : []).filter(r => id(r, 32)).slice(0, 40);
+        return o;
     },
     normalizeLoadout(l) {
         const o = this.blankLoadout();
@@ -188,6 +231,7 @@ const Account = {
                 for (const [id, list] of Object.entries(b.records)) if (Array.isArray(list)) o.battle.records[id] = list.filter(r => r && Number.isFinite(r.time));
             }
         }
+        o.story = this.normalizeStory(d.story);
         if (Array.isArray(d.applied)) o.applied = d.applied.filter(x => typeof x === 'string').slice(-this.APPLIED_MAX);
         return o;
     },
@@ -214,6 +258,11 @@ const Account = {
             d.profile = m.profile;
             d.loadout = m.loadout;
             d.battle = m.battle;
+            d.story = m.story;
+        } else if (ev.t === 'story') {
+            // メインストーリーの進行（全体を書きかえる。ほかの端末と交互に遊んだ時は、あとに保存した方）
+            const s = this.normalizeStory(ev.story);
+            if (s) d.story = s;
         } else {
             return false;
         }
@@ -230,6 +279,8 @@ const Account = {
         const a = this.normalize(add);
         if (!d.profile && a.profile) d.profile = a.profile;
         if (!d.loadout.magic.some(Boolean) && a.loadout.magic.some(Boolean)) d.loadout = a.loadout;
+        // メインストーリー：base になければ add の物（足し合わせはしない）
+        if (!d.story && a.story) d.story = a.story;
         const b = d.battle;
         const num = (n) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
         let added = 0;
@@ -533,6 +584,8 @@ const Account = {
         this.applyEvent(this.data, ev);
         this._saveCache();
         if (this.user && this.user.mode === 'cloud') {
+            // メインストーリーの進行は、いちばん新しい物だけ送ればよい（まだ送っていない前の物は捨てる）
+            if (ev.t === 'story') this.pending = this.pending.filter(x => x.t !== 'story');
             this.pending.push(ev);
             this._savePending();
             this.flushSoon();

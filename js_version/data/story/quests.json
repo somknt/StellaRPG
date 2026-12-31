@@ -1,0 +1,51 @@
+{
+  "comment": "クエスト。type：main（メイン）/ sub（サブ）/ hunt（討伐）/ gather（採集）/ explore（探索）/ training（修行）。状態は locked（未解放）→ available（受注可能）→ active（進行中）→ achieved（目標達成）→ reportable（報告可能）→ done（完了）。objectives の type：flag（フラグ）/ flags（フラグをいくつ）/ item（持ち物の数）/ talk（話した人の数）/ kill（倒した数）/ map（行った）。seq：true なら上から1つずつ出す。report：報告する人（その人に話すと reportEvent）。onAchieve：目標がそろった時のイベント。数はここで変えられる",
+  "quests": {
+    "main_001": {
+      "name": "いつもの朝", "type": "main", "chapter": "ch1",
+      "desc": "目が覚めると、台所から母さんの声がする。",
+      "objectives": [{ "type": "flag", "flag": "emmaMorningTalkCompleted", "text": "母さんと話す" }]
+    },
+    "main_002": {
+      "name": "村の日常", "type": "main", "chapter": "ch1",
+      "desc": "ティウムの村を歩いて、村の人にあいさつしよう。メニューで持ち物と装備も確かめておこう。",
+      "objectives": [
+        { "type": "talk", "npcs": ["chief", "shopkeeper", "farmer", "granny", "kid", "woodcutter", "girl"], "count": 3, "text": "村の人と話す" },
+        { "type": "flag", "flag": "menuItemsChecked", "text": "メニューで持ち物を見る" },
+        { "type": "flag", "flag": "menuEquipChecked", "text": "メニューで装備を見る" }
+      ],
+      "report": "emma", "reportEvent": "emma_errand", "reportText": "母さんのところへ戻る"
+    },
+    "main_003": {
+      "name": "母さんのお使い", "type": "main", "chapter": "ch1",
+      "desc": "母さんに頼まれて、村の西の森へ薬草を摘みに行く。森には魔物も出るので気をつけよう。",
+      "objectives": [{ "type": "item", "item": "healing_herb", "count": 5, "text": "西の森で薬草を摘む" }],
+      "onAchieve": "herbs_done"
+    },
+    "main_004": {
+      "name": "帰り道", "type": "main", "chapter": "ch1",
+      "desc": "薬草はそろった。日が暮れる前に、母さんの待つ家へ帰ろう。",
+      "objectives": [{ "type": "flag", "flag": "returnedHome", "text": "エマの家へ戻る" }]
+    },
+    "main_005": {
+      "name": "失われた日常", "type": "main", "chapter": "ch1",
+      "desc": "家の中で、母さんが倒れていた。",
+      "objectives": [{ "type": "flag", "flag": "emmaDeathEventCompleted", "text": "母さんのそばへ" }]
+    },
+    "main_006": {
+      "name": "旅立ち", "type": "main", "chapter": "ch1", "seq": true,
+      "desc": "母さんを襲った者を探し出す。家の中と村で、手がかりを集めよう。",
+      "objectives": [
+        { "type": "flags", "flags": ["clue_boots", "clue_cupboard", "clue_testimony"], "count": 3, "text": "事件の手がかりを探す" },
+        { "type": "flag", "flag": "villageDepartureCompleted", "text": "東の橋から村を出る" }
+      ]
+    },
+    "sub_001": {
+      "name": "ウサギの角を集めて", "type": "gather", "chapter": "ch1",
+      "desc": "木こりのお兄さんに、角ウサギの角を2つ頼まれた。西の森の角ウサギが落とすことがある。",
+      "objectives": [{ "type": "item", "item": "rabbit_horn", "count": 2, "text": "ウサギの角を集める" }],
+      "report": "woodcutter", "reportEvent": "woodcutter_report", "reportText": "木こりのお兄さんに渡す",
+      "reward": { "exp": 10, "items": { "bread": 1 } }, "take": { "rabbit_horn": 2 }
+    }
+  }
+}

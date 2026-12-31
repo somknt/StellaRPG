@@ -117,6 +117,8 @@ class Game {
         const inBattle = this.gameState === 'playing' && this.isArena();
         const inTavern = this.gameState === 'tavern' && this.tavern && this.tavern.inScene;
         if (!inBattle && !inTavern) return;
+        // メインストーリー：メニューを開いている間は、メニューの方を使う
+        if (this.activeBattle && this.activeBattle.isStory && this.paused) return;
         if (this.tavern && this.tavern.chatOpen) this.tavern.openChat(false);
         this.screens.openSettingsOverlay();
     }
@@ -437,6 +439,8 @@ class Game {
         // 協力プレイ・PvP：オンラインなので止められない。代わりにメニュー（戦いにもどる・離脱して酒場に戻る）を出す
         if (this.coop || this.pvp) { this.toggleOnlineMenu(force); return; }
         const b = this.activeBattle;
+        // メインストーリー：ストーリーのメニュー（持ち物・装備・クエスト・セーブ。story_ui.js）
+        if (b && b.isStory) { b.toggleMenu(force); return; }
         if (!this.isArena() || !b || b.isOver || b.isFrozen) return;
         const was = this.paused;
         this.paused = force === undefined ? !this.paused : !!force;
@@ -686,7 +690,8 @@ class Game {
         // PvP で倒れた：そのラウンドが終わるまで操作できない（ほかの人の戦いを見る。pvp_battle.js の updateCamera）
         const pvpDown = !!(this.pvp && battle === this.pvp && !watching && this.player.isDead());
         const cine = watching || this.inputBlocked || pvpDown || !!(arena && battle && battle.isCinematic) || !!(coop && (coop.localDead || (this.player.isDead() && !coopDown)));
-        const noAct = cine || coopDown;
+        // メインストーリーの村・家の中（noCombat）：攻撃・魔法はしない（Space・Enter は話す・調べるに使う）
+        const noAct = cine || coopDown || !!(arena && battle && battle.noCombat);
         if (cine) {
             this.attackBuffer = 0;
             this.player.dodgeBuffer = 0;
@@ -924,8 +929,8 @@ class Game {
             // 協力プレイ：ほかの人の主人公（ダウン・戦闘不能の人は倒れた姿）
             const coop = this.coop && this.activeBattle === this.bossBattle ? this.coop : null;
             if (coop) items.push(...coop.getDepthDrawables());
-            // 観戦の時は、自分の主人公は出さない
-            if (!this.watching) items.push({ sortY: this.player.position.y + this.player.drawSize * 0.4, draw: (ctx, c) => {
+            // 観戦の時・メインストーリーの回想（主人公が出ない場面）は、自分の主人公は出さない
+            if (!this.watching && !(this.activeBattle && this.activeBattle.hidePlayer)) items.push({ sortY: this.player.position.y + this.player.drawSize * 0.4, draw: (ctx, c) => {
                 // 協力プレイでダウン・戦闘不能：倒れた姿（coop_down.js）
                 if (coop && coop.life !== 'alive') { coop.drawLying(ctx, c, this.player, coop.life === 'dead', coop.revive); return; }
                 // PvP で倒れた：うすく（次のラウンドまで）

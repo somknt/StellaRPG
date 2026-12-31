@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1a1a2e">
     <!-- 版の番号（tools/bump_version.ps1 が書く。css・js の ?v= も同じ番号。js/updater.js が version.json と比べて、新しい版なら読み直す） -->
-    <meta name="app-version" content="202611301208">
+    <meta name="app-version" content="202612311445">
     <!-- ホーム画面に追加したとき、ブラウザのバーなしの全画面で起動する -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
-    <link rel="stylesheet" href="css/style.css?v=202611301208">
+    <link rel="stylesheet" href="css/style.css?v=202612311445">
 </head>
 <body data-state="loading">
     <!-- ゲーム画面（1280x720 で作り、端末の画面サイズに合わせて JS で拡大縮小する） -->
@@ -376,13 +376,49 @@
                 </div>
             </div>
             
-            <!-- メインストーリー（今後実装予定） -->
+            <!-- メインストーリー：はじめから・つづきから（screens.js の enterStoryMenu。進め方は story_scene.js） -->
             <div class="screen" id="scr-story">
-                <div class="menu-panel">
+                <div class="menu-panel" id="story-main">
+                    <div class="menu-deco">✦ ─────── ✧ ─────── ✦</div>
                     <h2 class="menu-title">メインストーリー</h2>
-                    <p class="coming-big">今後実装予定です！</p>
-                    <p class="coming-sub">お楽しみに！</p>
-                    <button class="menu-item ui-btn" id="story-back" type="button" data-nav>メニューに戻る</button>
+                    <button class="menu-item ui-btn" id="story-new" type="button" data-nav>はじめから</button>
+                    <button class="menu-item ui-btn" id="story-continue" type="button" data-nav>つづきから<small id="story-save-info"></small></button>
+                    <button class="menu-item ui-btn back" id="story-back" type="button" data-nav>メニューに戻る</button>
+                    <p class="story-status" id="story-status"></p>
+                    <div class="menu-deco">✦ ─────── ✧ ─────── ✦</div>
+                </div>
+                <!-- セーブがある時の「はじめから」：上書きしてよいか -->
+                <div class="menu-panel" id="story-confirm" hidden>
+                    <h2 class="menu-title">はじめから</h2>
+                    <p class="story-confirm-text">今のセーブデータは上書きされて、消えてしまいます。<br>はじめから遊びますか？</p>
+                    <button class="menu-item ui-btn danger" id="story-ow-yes" type="button" data-nav>上書きして、はじめから</button>
+                    <button class="menu-item ui-btn back" id="story-ow-no" type="button" data-nav>やめる</button>
+                </div>
+            </div>
+            
+            <!-- メインストーリーをはじめから：主人公（男の子・女の子）と名前 -->
+            <div class="screen" id="scr-story-new">
+                <h2 class="screen-title">主人公を選んでください</h2>
+                <p class="profile-sub">男の子・女の子のどちらでも、物語は同じです</p>
+                <div class="hero-cards">
+                    <button class="hero-card ui-btn" id="sn-male" type="button" data-nav>
+                        <canvas width="200" height="190"></canvas>
+                        <span class="hc-name">男の子</span>
+                    </button>
+                    <button class="hero-card ui-btn" id="sn-female" type="button" data-nav>
+                        <canvas width="200" height="190"></canvas>
+                        <span class="hc-name">女の子</span>
+                    </button>
+                </div>
+                <div class="profile-name">
+                    <label class="acc-label" for="sn-name">主人公の名前</label>
+                    <input class="acc-input" id="sn-name" type="text" maxlength="20" autocomplete="off" spellcheck="false" data-nav placeholder="1〜10文字">
+                    <span class="profile-count" id="sn-count">0/10</span>
+                </div>
+                <p class="acc-error" id="sn-error" role="alert"></p>
+                <div class="screen-buttons">
+                    <button class="menu-item ui-btn primary" id="sn-ok" type="button" data-nav>物語をはじめる</button>
+                    <button class="menu-item ui-btn back" id="sn-back" type="button" data-nav>戻る</button>
                 </div>
             </div>
             
@@ -712,6 +748,70 @@
             <div id="tv-toast"></div>
         </div>
         
+        <!-- メインストーリー（story_ui.js）：クエストの目標・調べるボタン・操作の説明・会話の窓・章の札・メニュー -->
+        <div id="story-ui">
+            <!-- 上のまん中：今のメインクエスト -->
+            <div id="st-quest" hidden><div class="stq-head"><span id="stq-kind"></span><b id="stq-name"></b></div><div id="stq-obj"></div></div>
+            <!-- マップに入った時の名前 -->
+            <div id="st-area" hidden></div>
+            <p id="st-help" class="pc-only">WASD：移動　E / Enter：話す・調べる　左クリック / Space：攻撃　右クリック / C：回避　Esc：メニュー</p>
+            <!-- 人・物の近く：話す・調べるボタン -->
+            <button class="ui-btn" id="st-act" type="button" hidden>話す</button>
+            <!-- 操作の説明（チュートリアル） -->
+            <div id="st-hint" hidden><b>操作</b><span id="st-hint-text"></span><button class="ui-btn" id="st-hint-close" type="button" aria-label="閉じる">✕</button></div>
+            <div id="st-toast"></div>
+            <!-- 会話の窓（画面のどこを押しても次へ。選ぶ物はボタン） -->
+            <div id="st-dialog" hidden>
+                <div id="std-catch"></div>
+                <div id="std-portrait" hidden><canvas id="std-pcanvas" width="300" height="340"></canvas><img id="std-pimg" alt="" hidden></div>
+                <div id="std-box">
+                    <div id="std-name"></div>
+                    <p id="std-text"></p>
+                    <span id="std-next" hidden>▼</span>
+                    <div class="std-tools">
+                        <button class="ui-btn" id="std-log" type="button">ログ<small class="pc-only">L</small></button>
+                        <button class="ui-btn" id="std-skip" type="button">スキップ</button>
+                    </div>
+                </div>
+                <div id="std-choices" hidden></div>
+            </div>
+            <!-- 章の札・時間が流れる札 -->
+            <div id="st-card" hidden><div id="stc-title"></div><div id="stc-sub"></div></div>
+            <!-- 会話ログ -->
+            <div id="st-log" class="st-panel" hidden>
+                <h3>会話ログ</h3>
+                <div id="stl-list"></div>
+                <button class="ui-btn st-btn back" id="stl-close" type="button" data-nav>閉じる</button>
+            </div>
+            <!-- メニュー（Esc / P / 右上の ‖ ボタン。開いている間はゲームが止まる） -->
+            <div id="st-menu" hidden>
+                <div id="stm-panel">
+                    <div class="stm-side">
+                        <div id="stm-hero"></div>
+                        <button class="ui-btn st-btn primary" type="button" data-nav data-stm="resume">再開する</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-stm="items">持ち物</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-stm="equip">装備</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-stm="magic">魔法</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-stm="quests">クエスト</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-stm="world">ワールドマップ</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-stm="log">会話ログ</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-stm="save">セーブ</button>
+                        <button class="ui-btn st-btn back" type="button" data-nav data-stm="exit">メインメニューへ</button>
+                    </div>
+                    <div id="stm-body"></div>
+                </div>
+            </div>
+            <!-- 章の終わり -->
+            <div id="st-end" hidden>
+                <div class="ste-panel">
+                    <h2 id="ste-title"></h2>
+                    <p id="ste-text"></p>
+                    <button class="ui-btn st-btn primary" id="ste-continue" type="button" data-nav>このまま村を歩く</button>
+                    <button class="ui-btn st-btn" id="ste-menu" type="button" data-nav>メインメニューへ</button>
+                </div>
+            </div>
+        </div>
+        
         <!-- 画面切り替えのフェード -->
         <div id="screen-fade"></div>
     </div>
@@ -769,46 +869,50 @@
     
     <!-- Scripts -->
     <!-- 新しい版が出たら読み直す（スマホで古いまま遊ばないように） -->
-    <script src="js/updater.js?v=202611301208"></script>
-    <script src="js/utils.js?v=202611301208"></script>
-    <script src="js/input.js?v=202611301208"></script>
-    <script src="js/sound.js?v=202611301208"></script>
-    <script src="js/assets.js?v=202611301208"></script>
-    <script src="js/character_select.js?v=202611301208"></script>
-    <script src="js/map_tileset.js?v=202611301208"></script>
-    <script src="js/player.js?v=202611301208"></script>
-    <script src="js/enemy.js?v=202611301208"></script>
-    <script src="js/magic.js?v=202611301208"></script>
-    <script src="js/damage_numbers.js?v=202611301208"></script>
-    <script src="js/map.js?v=202611301208"></script>
-    <script src="js/arena_map.js?v=202611301208"></script>
-    <script src="js/ruins_map.js?v=202611301208"></script>
-    <script src="js/battlefield_map.js?v=202611301208"></script>
-    <script src="js/tavern_map.js?v=202611301208"></script>
-    <script src="js/battle_mode.js?v=202611301208"></script>
-    <script src="js/online_config.js?v=202611301208"></script>
-    <script src="js/account.js?v=202611301208"></script>
+    <script src="js/updater.js?v=202612311445"></script>
+    <script src="js/utils.js?v=202612311445"></script>
+    <script src="js/input.js?v=202612311445"></script>
+    <script src="js/sound.js?v=202612311445"></script>
+    <script src="js/assets.js?v=202612311445"></script>
+    <script src="js/character_select.js?v=202612311445"></script>
+    <script src="js/map_tileset.js?v=202612311445"></script>
+    <script src="js/player.js?v=202612311445"></script>
+    <script src="js/enemy.js?v=202612311445"></script>
+    <script src="js/magic.js?v=202612311445"></script>
+    <script src="js/damage_numbers.js?v=202612311445"></script>
+    <script src="js/map.js?v=202612311445"></script>
+    <script src="js/arena_map.js?v=202612311445"></script>
+    <script src="js/ruins_map.js?v=202612311445"></script>
+    <script src="js/battlefield_map.js?v=202612311445"></script>
+    <script src="js/tavern_map.js?v=202612311445"></script>
+    <script src="js/story_data.js?v=202612311445"></script>
+    <script src="js/story_map.js?v=202612311445"></script>
+    <script src="js/battle_mode.js?v=202612311445"></script>
+    <script src="js/online_config.js?v=202612311445"></script>
+    <script src="js/account.js?v=202612311445"></script>
     <!-- マルチプレイの通信（supabase-js 2.118.0 を同じサーバーから読む・Realtime の WebSocket） -->
-    <script src="js/vendor/supabase.js?v=202611301208"></script>
-    <script src="js/net.js?v=202611301208"></script>
-    <script src="js/settings.js?v=202611301208"></script>
-    <script src="js/boss_data.js?v=202611301208"></script>
-    <script src="js/boss_ai.js?v=202611301208"></script>
-    <script src="js/golem_ai.js?v=202611301208"></script>
-    <script src="js/armor_ai.js?v=202611301208"></script>
-    <script src="js/battle_records.js?v=202611301208"></script>
-    <script src="js/boss_battle.js?v=202611301208"></script>
-    <script src="js/tavern.js?v=202611301208"></script>
-    <script src="js/mp_battle.js?v=202611301208"></script>
-    <script src="js/coop_down.js?v=202611301208"></script>
-    <script src="js/pvp_battle.js?v=202611301208"></script>
-    <script src="js/watch.js?v=202611301208"></script>
-    <script src="js/title_atlas.js?v=202611301208"></script>
-    <script src="js/screens.js?v=202611301208"></script>
-    <script src="js/minimap.js?v=202611301208"></script>
-    <script src="js/ui.js?v=202611301208"></script>
-    <script src="js/game.js?v=202611301208"></script>
-    <script src="js/touch_controls.js?v=202611301208"></script>
-    <script src="js/main.js?v=202611301208"></script>
+    <script src="js/vendor/supabase.js?v=202612311445"></script>
+    <script src="js/net.js?v=202612311445"></script>
+    <script src="js/settings.js?v=202612311445"></script>
+    <script src="js/boss_data.js?v=202612311445"></script>
+    <script src="js/boss_ai.js?v=202612311445"></script>
+    <script src="js/golem_ai.js?v=202612311445"></script>
+    <script src="js/armor_ai.js?v=202612311445"></script>
+    <script src="js/battle_records.js?v=202612311445"></script>
+    <script src="js/boss_battle.js?v=202612311445"></script>
+    <script src="js/tavern.js?v=202612311445"></script>
+    <script src="js/mp_battle.js?v=202612311445"></script>
+    <script src="js/coop_down.js?v=202612311445"></script>
+    <script src="js/pvp_battle.js?v=202612311445"></script>
+    <script src="js/watch.js?v=202612311445"></script>
+    <script src="js/story_ui.js?v=202612311445"></script>
+    <script src="js/story_scene.js?v=202612311445"></script>
+    <script src="js/title_atlas.js?v=202612311445"></script>
+    <script src="js/screens.js?v=202612311445"></script>
+    <script src="js/minimap.js?v=202612311445"></script>
+    <script src="js/ui.js?v=202612311445"></script>
+    <script src="js/game.js?v=202612311445"></script>
+    <script src="js/touch_controls.js?v=202612311445"></script>
+    <script src="js/main.js?v=202612311445"></script>
 </body>
 </html>

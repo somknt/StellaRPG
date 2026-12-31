@@ -1,0 +1,7 @@
+{
+  "comment": "メインストーリーに出る敵。base は data/enemies.json の name（動き・絵はバトルモードの敵を使う）。hp・attack・defense・exp はストーリー用にここで決める（バトルモードの値は変えない）。drops は倒した時に落とす物（chance：0〜1）。group は8つの系統（docs/story-system.md）",
+  "enemies": {
+    "horn_rabbit": { "base": "角ウサギ", "name": "角ウサギ", "group": 1, "hp": 20, "attack": 5, "defense": 0, "exp": 6, "drops": [{ "item": "rabbit_horn", "chance": 0.4 }] },
+    "young_wolf":  { "base": "草原狼", "name": "草原狼（子ども）", "group": 1, "hp": 38, "attack": 7, "defense": 1, "exp": 14, "speed": 70, "detectionRange": 170, "drops": [{ "item": "wolf_fang", "chance": 0.5 }] }
+  }
+}

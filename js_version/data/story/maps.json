@@ -1,0 +1,332 @@
+{
+  "comment": "メインストーリーのマップ（座標はワールドの px。x・y は置き物の下のまん中＝足元）。terrain：地面に描く平らな物 / props：キャラと奥行き順に描く物 / scatter：木などを決まった乱数で散らす / fences：柵（折れ線）/ exits：歩いて入ると別のマップ / doors・objects・npcs：調べる・話す / triggers：入るとイベント / onEnter：マップに入った時のイベント / enemies：出る敵（enemies.json）/ state：見た目の状態（day・dusk・night・dawn・normal・ransacked。イベントの mapState で変わる）。when は出る条件（docs/story-system.md）",
+  "regions": [
+    { "id": "tium", "name": "ティウム", "sub": "始まりの素朴な農村", "x": 470, "y": 380, "implemented": true },
+    { "id": "herb_forest", "name": "薬草の森", "sub": "ティウムの西の小さな森", "x": 410, "y": 400, "implemented": true, "minor": true },
+    { "id": "twinmoon_forest", "name": "ツインムーンの森", "sub": "セレナとレオンが出会った森", "x": 470, "y": 270, "implemented": true },
+    { "id": "wentran", "name": "ウェントラン", "sub": "風渡りの草原", "x": 600, "y": 380, "implemented": false },
+    { "id": "regia", "name": "レギーア", "sub": "星灯りの王都", "x": 790, "y": 300, "implemented": false },
+    { "id": "star_mine", "name": "星晶鉱山", "sub": "星晶石の採掘地域", "x": 690, "y": 520, "implemented": false },
+    { "id": "stella_anti", "name": "ステラアンティ", "sub": "古の星の遺跡", "x": 300, "y": 250, "implemented": false },
+    { "id": "uramary", "name": "ウラマリー", "sub": "潮風の港町", "x": 860, "y": 520, "implemented": false },
+    { "id": "wizdezeel", "name": "ウィズデゼール", "sub": "忘却の砂漠", "x": 230, "y": 520, "implemented": false },
+    { "id": "lunamuremo", "name": "ルナムレモ", "sub": "月影の離島", "x": 930, "y": 640, "implemented": false },
+    { "id": "argenz", "name": "アルゲンツ", "sub": "白銀の雪原", "x": 470, "y": 110, "implemented": false },
+    { "id": "eclinigup", "name": "エクリニグプ", "sub": "黒蝕の大地", "x": 150, "y": 150, "implemented": false },
+    { "id": "stellarox", "name": "ステラロクス", "sub": "星の落下地", "x": 110, "y": 360, "implemented": false },
+    { "id": "misty_forest", "name": "霧深き古森", "sub": "サブフィールド", "x": 380, "y": 200, "implemented": false, "minor": true },
+    { "id": "old_battlefield", "name": "歴戦の跡地", "sub": "サブフィールド", "x": 560, "y": 140, "implemented": false, "minor": true },
+    { "id": "ancient_ruins", "name": "古代星紋遺跡", "sub": "サブフィールド", "x": 250, "y": 300, "implemented": false, "minor": true },
+    { "id": "star_arena", "name": "星の闘技場", "sub": "サブフィールド", "x": 830, "y": 250, "implemented": false, "minor": true }
+  ],
+  "routes": [
+    ["tium", "twinmoon_forest", "road"], ["tium", "herb_forest", "road"], ["tium", "wentran", "bridge"],
+    ["wentran", "regia", "road"], ["wentran", "star_mine", "road"], ["regia", "star_arena", "road"], ["regia", "uramary", "road"],
+    ["uramary", "lunamuremo", "ship"], ["twinmoon_forest", "misty_forest", "road"], ["misty_forest", "stella_anti", "road"],
+    ["stella_anti", "ancient_ruins", "road"], ["stella_anti", "wizdezeel", "cave"], ["twinmoon_forest", "argenz", "road"],
+    ["argenz", "old_battlefield", "road"], ["argenz", "eclinigup", "road"], ["eclinigup", "stellarox", "road"], ["wizdezeel", "stellarox", "road"]
+  ],
+  "maps": {
+    "tium": {
+      "name": "ティウム", "region": "tium", "size": [2560, 1920], "safe": true, "bgm": "bgm_field", "ground": "grass", "state": "day",
+      "stateBgm": { "dusk": null, "night": null },
+      "respawn": [{ "when": { "notFlag": "emmaDeathEventCompleted" }, "map": "emma_house", "spawn": "bed" }, { "map": "tium", "spawn": "chief_front" }],
+      "terrain": [
+        { "t": "water", "pts": [[1780, -80], [1850, 250], [1980, 520], [2120, 760], [2210, 1000], [2260, 1300], [2330, 2000]], "w": 130 },
+        { "t": "field", "x": 760, "y": 230, "w": 400, "h": 300, "crop": "wheat" },
+        { "t": "field", "x": 1400, "y": 230, "w": 340, "h": 300, "crop": "veg" },
+        { "t": "path", "pts": [[1280, 820], [1280, -40]], "w": 96 },
+        { "t": "path", "pts": [[1060, 960], [740, 955], [560, 962], [-40, 962]], "w": 100 },
+        { "t": "path", "pts": [[1500, 962], [1860, 985], [2600, 992]], "w": 100 },
+        { "t": "path", "pts": [[1280, 1100], [1280, 1960]], "w": 100 },
+        { "t": "path", "pts": [[1280, 1650], [1560, 1650]], "w": 70 },
+        { "t": "path", "pts": [[1100, 880], [880, 720]], "w": 60 },
+        { "t": "path", "pts": [[1460, 880], [1680, 700]], "w": 60 },
+        { "t": "path", "pts": [[1100, 1050], [860, 1300]], "w": 60 },
+        { "t": "path", "pts": [[1460, 1050], [1700, 1310]], "w": 60 },
+        { "t": "path", "pts": [[580, 990], [520, 1420]], "w": 56 },
+        { "t": "path", "pts": [[560, 900], [560, 962]], "w": 60 },
+        { "t": "plaza", "x": 1280, "y": 960, "rx": 250, "ry": 175 },
+        { "t": "flowers", "x": 430, "y": 915, "w": 90, "h": 40, "n": 16, "seed": 1, "colors": ["#ffd76a", "#ff9ab0", "#ffffff"] },
+        { "t": "flowers", "x": 610, "y": 915, "w": 100, "h": 40, "n": 16, "seed": 2, "colors": ["#ffd76a", "#c9a0ff", "#ffffff"] },
+        { "t": "flowers", "x": 1180, "y": 1180, "w": 200, "h": 60, "n": 24, "seed": 3, "colors": ["#ff9ab0", "#ffd76a"] },
+        { "t": "flowers", "x": 1600, "y": 1720, "w": 160, "h": 50, "n": 18, "seed": 4, "colors": ["#ffffff", "#c9a0ff"] },
+        { "t": "flowers", "x": 300, "y": 600, "w": 200, "h": 120, "n": 20, "seed": 5, "colors": ["#ffd76a", "#ffffff"] },
+        { "t": "decal", "k": "trampled", "x": 520, "y": 935, "w": 220, "h": 60, "states": ["dusk", "night"] }
+      ],
+      "bridges": [{ "x": 2110, "y": 930, "w": 200, "h": 124 }],
+      "fences": [
+        { "pts": [[1215, 110], [60, 110], [60, 905]] },
+        { "pts": [[60, 1020], [60, 1860], [1215, 1860]] },
+        { "pts": [[1345, 1860], [2240, 1860]] },
+        { "pts": [[1345, 110], [1740, 110]] },
+        { "pts": [[410, 930], [520, 930]], "low": true, "states": ["day"] },
+        { "pts": [[600, 930], [712, 930]], "low": true, "states": ["day"] },
+        { "pts": [[410, 930], [470, 930]], "low": true, "states": ["dusk", "night"] },
+        { "pts": [[650, 930], [712, 930]], "low": true, "states": ["dusk", "night"] }
+      ],
+      "props": [
+        { "k": "house", "id": "emma_house", "x": 560, "y": 880, "w": 300, "h": 250, "roof": "#8c6038", "thatch": true, "chimney": true, "doorOpenStates": ["dusk", "night"] },
+        { "k": "house", "x": 880, "y": 700, "w": 240, "h": 210, "roof": "#b5523b" },
+        { "k": "house", "x": 1680, "y": 680, "w": 240, "h": 210, "roof": "#56688c", "chimney": true },
+        { "k": "house", "x": 860, "y": 1290, "w": 240, "h": 210, "roof": "#a8683a", "thatch": true },
+        { "k": "house", "x": 1700, "y": 1300, "w": 240, "h": 210, "roof": "#b5523b", "chimney": true },
+        { "k": "house", "x": 520, "y": 1420, "w": 220, "h": 200, "roof": "#7a5a3a", "thatch": true },
+        { "k": "house", "id": "shop", "x": 1880, "y": 890, "w": 300, "h": 240, "roof": "#3e7a5c", "awning": "#d8584a", "sign": "雑貨" },
+        { "k": "house", "id": "chief_house", "x": 1560, "y": 1610, "w": 360, "h": 280, "roof": "#6a3a5a", "chimney": true },
+        { "k": "well", "x": 1280, "y": 960 },
+        { "k": "lamp", "x": 1050, "y": 880 }, { "k": "lamp", "x": 1510, "y": 880 },
+        { "k": "lamp", "x": 1050, "y": 1060 }, { "k": "lamp", "x": 1510, "y": 1060 },
+        { "k": "bench", "x": 1170, "y": 1080 }, { "k": "bench", "x": 1390, "y": 1080 },
+        { "k": "sign", "x": 1370, "y": 1830, "text": "ティウム" },
+        { "k": "sign", "x": 2380, "y": 960, "text": "→" },
+        { "k": "barrel", "x": 2050, "y": 900 }, { "k": "barrel", "x": 2085, "y": 915 }, { "k": "crate", "x": 2060, "y": 860 },
+        { "k": "stall", "x": 1880, "y": 960, "w": 180 },
+        { "k": "haystack", "x": 690, "y": 580 }, { "k": "haystack", "x": 1800, "y": 600 },
+        { "k": "scarecrow", "x": 960, "y": 400 },
+        { "k": "woodpile", "x": 380, "y": 1430 },
+        { "k": "planter", "x": 720, "y": 880 },
+        { "k": "cart", "x": 1820, "y": 1660 },
+        { "k": "barrel", "x": 1360, "y": 1600 },
+        { "k": "fence_broken", "x": 560, "y": 940, "states": ["dusk", "night"] },
+        { "k": "crate", "x": 1000, "y": 1300 }, { "k": "barrel", "x": 980, "y": 720 }
+      ],
+      "scatter": [
+        { "k": "tree", "area": [0, 0, 1760, 100], "n": 22, "seed": 11, "min": 80, "s": [0.9, 1.25] },
+        { "k": "tree", "area": [0, 100, 50, 1820], "n": 18, "seed": 12, "min": 80, "s": [0.9, 1.2] },
+        { "k": "tree", "area": [0, 1870, 2300, 50], "n": 22, "seed": 13, "min": 80, "s": [0.9, 1.25] },
+        { "k": "tree", "area": [2330, 0, 230, 900], "n": 12, "seed": 14, "min": 90, "s": [1.0, 1.3] },
+        { "k": "tree", "area": [2350, 1080, 210, 840], "n": 10, "seed": 15, "min": 90, "s": [1.0, 1.3] },
+        { "k": "tree", "area": [120, 160, 560, 640], "n": 9, "seed": 16, "min": 140, "s": [0.85, 1.1] },
+        { "k": "tree", "area": [120, 1100, 300, 700], "n": 6, "seed": 17, "min": 140, "s": [0.85, 1.1] },
+        { "k": "tree", "area": [1900, 1100, 300, 700], "n": 6, "seed": 18, "min": 150, "s": [0.85, 1.1] },
+        { "k": "bush", "area": [120, 160, 1600, 1680], "n": 26, "seed": 19, "min": 120, "s": [0.8, 1.1] }
+      ],
+      "spawns": {
+        "west": [100, 962, "right"], "north": [1280, 90, "down"], "east_bridge": [2420, 992, "left"],
+        "emma_door": [560, 925, "down"], "south": [1280, 1800, "up"], "chief_front": [1560, 1660, "down"], "plaza": [1280, 1050, "up"]
+      },
+      "exits": [
+        { "rect": [0, 880, 26, 170], "to": "herb_forest", "spawn": "east" },
+        { "rect": [1200, 0, 160, 26], "to": "twinmoon_forest", "spawn": "south" },
+        { "rect": [2534, 900, 26, 190], "blocked": [
+            { "when": { "flag": "villageDepartureCompleted" }, "text": "この先はウェントランの草原。第2章で行けるようになります。" },
+            { "when": { "quest": { "main_006": "active" } }, "text": "手がかりがそろったら、この橋を渡ろう。" },
+            { "text": "橋の先は、ウェントランの草原へ続く街道だ。今日は母さんの手伝いがある。" }
+        ] },
+        { "rect": [1200, 1894, 160, 26], "blocked": [{ "text": "村の入口だ。外の街道に出る用事は、今はない。" }] }
+      ],
+      "doors": [
+        { "id": "door_emma", "x": 560, "y": 905, "r": 70, "label": "入る", "to": "emma_house", "spawn": "door" },
+        { "id": "door_shop", "x": 1880, "y": 905, "r": 60, "label": "調べる", "d": "door_shop" },
+        { "id": "door_chief", "x": 1560, "y": 1625, "r": 60, "label": "調べる", "d": "door_chief" },
+        { "id": "door_a", "x": 880, "y": 715, "r": 55, "label": "調べる", "d": "door_other" },
+        { "id": "door_b", "x": 1680, "y": 695, "r": 55, "label": "調べる", "d": "door_other" },
+        { "id": "door_c", "x": 860, "y": 1305, "r": 55, "label": "調べる", "d": "door_other" },
+        { "id": "door_d", "x": 1700, "y": 1315, "r": 55, "label": "調べる", "d": "door_other" },
+        { "id": "door_e", "x": 520, "y": 1435, "r": 55, "label": "調べる", "d": "door_other" }
+      ],
+      "objects": [
+        { "id": "well", "x": 1280, "y": 990, "r": 80, "label": "調べる", "d": "obj_well" },
+        { "id": "lamp", "x": 1050, "y": 905, "r": 50, "label": "調べる", "d": "obj_lamp" },
+        { "id": "sign_south", "x": 1370, "y": 1850, "r": 60, "label": "読む", "d": "obj_sign_tium" },
+        { "id": "sign_east", "x": 2380, "y": 985, "r": 60, "label": "読む", "d": "obj_sign_east" },
+        { "id": "planter", "x": 720, "y": 905, "r": 50, "label": "調べる", "d": "obj_planter" },
+        { "id": "river", "x": 2120, "y": 1240, "r": 120, "label": "調べる", "d": "obj_river" }
+      ],
+      "npcs": [
+        { "id": "chief", "char": "chief", "x": 1190, "y": 1020, "dir": "down", "when": { "notFlag": "herbQuestCompleted" },
+          "talk": [{ "when": { "quest": { "main_002": "active" } }, "d": "chief_day" }, { "d": "chief_day2" }] },
+        { "id": "shopkeeper", "char": "shopkeeper", "x": 1880, "y": 945, "dir": "down", "when": { "notFlag": "herbQuestCompleted" },
+          "talk": [{ "when": { "notFlag": "gotShopBerry" }, "d": "shop_day" }, { "d": "shop_day2" }] },
+        { "id": "farmer", "char": "farmer", "x": 1430, "y": 590, "dir": "left", "when": { "notFlag": "herbQuestCompleted" }, "talk": [{ "d": "farmer_day" }] },
+        { "id": "granny", "char": "granny", "x": 1380, "y": 1000, "dir": "left", "when": { "notFlag": "herbQuestCompleted" }, "talk": [{ "d": "granny_day" }] },
+        { "id": "kid", "char": "kid", "x": 1160, "y": 900, "dir": "down", "wander": 120, "when": { "notFlag": "herbQuestCompleted" }, "talk": [{ "d": "kid_day" }] },
+        { "id": "woodcutter", "char": "woodcutter", "x": 450, "y": 1460, "dir": "left", "when": { "notFlag": "herbQuestCompleted" },
+          "talk": [
+            { "when": { "quest": { "sub_001": "active" } }, "d": "woodcutter_wait" },
+            { "when": { "quest": { "sub_001": "done" } }, "d": "woodcutter_after" },
+            { "when": { "quest": { "main_002": ["active", "reportable"] } }, "d": "woodcutter_day" },
+            { "d": "woodcutter_offer" }
+          ] },
+        { "id": "girl", "char": "girl", "x": 1620, "y": 770, "dir": "down", "when": { "notFlag": "herbQuestCompleted" }, "talk": [{ "d": "girl_day" }] },
+        { "id": "chief_n", "char": "chief", "x": 690, "y": 1010, "dir": "left", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "chief_night" }] },
+        { "id": "farmer_n", "char": "farmer", "x": 780, "y": 1030, "dir": "left", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "farmer_night" }] },
+        { "id": "granny_n", "char": "granny", "x": 430, "y": 1020, "dir": "right", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "granny_night" }] },
+        { "id": "shop_n", "char": "shopkeeper", "x": 600, "y": 1060, "dir": "up", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "shop_night" }] }
+      ],
+      "triggers": [
+        { "id": "outside_house", "rect": [420, 930, 280, 130], "event": "emma_house_outside", "when": { "quest": { "main_004": "active" }, "notFlag": "brokenFenceSeen" } },
+        { "id": "bridge", "rect": [2110, 920, 210, 150], "event": "departure", "when": { "flag": "cluesFound", "notFlag": "villageDepartureCompleted" } }
+      ],
+      "onEnter": [
+        { "when": { "quest": { "main_004": "active" }, "notFlag": "duskNoticed" }, "event": "dusk_village" }
+      ]
+    },
+
+    "emma_house": {
+      "name": "エマの家", "region": "tium", "size": [1280, 800], "safe": true, "indoor": true, "bgm": "bgm_field", "ground": "wood", "state": "normal",
+      "stateBgm": { "ransacked": null },
+      "respawn": [{ "map": "emma_house", "spawn": "bed" }],
+      "room": { "x": 160, "y": 200, "w": 960, "h": 540, "wall": 150 },
+      "terrain": [
+        { "t": "rug", "x": 640, "y": 560, "w": 300, "h": 150, "color": "#9a3a3a" },
+        { "t": "decal", "k": "debris", "x": 620, "y": 520, "w": 380, "h": 200, "states": ["ransacked"] },
+        { "t": "decal", "k": "boots", "x": 640, "y": 690, "w": 120, "h": 90, "states": ["ransacked"] }
+      ],
+      "props": [
+        { "k": "bed", "id": "hero_bed", "x": 280, "y": 380, "color": "#5a7aa8" },
+        { "k": "bed", "id": "emma_bed", "x": 430, "y": 380, "color": "#a86a7a", "when": { "notFlag": "emmaDeathEventCompleted" } },
+        { "k": "bed", "id": "emma_bed_after", "x": 430, "y": 380, "color": "#a86a7a", "occupied": true, "when": { "flag": "emmaDeathEventCompleted" } },
+        { "k": "fireplace", "x": 780, "y": 250 },
+        { "k": "stove", "x": 990, "y": 300 },
+        { "k": "cupboard", "x": 610, "y": 240, "states": ["normal"] },
+        { "k": "cupboard", "x": 610, "y": 240, "open": true, "states": ["ransacked"] },
+        { "k": "table", "x": 640, "y": 520, "states": ["normal"] },
+        { "k": "chair", "x": 540, "y": 520, "states": ["normal"] }, { "k": "chair", "x": 740, "y": 520, "flip": true, "states": ["normal"] },
+        { "k": "table", "x": 660, "y": 560, "tipped": true, "states": ["ransacked"] },
+        { "k": "chair", "x": 500, "y": 600, "fallen": true, "states": ["ransacked"] }, { "k": "chair", "x": 800, "y": 470, "fallen": true, "flip": true, "states": ["ransacked"] },
+        { "k": "shelf", "x": 1060, "y": 560 },
+        { "k": "chest", "x": 220, "y": 650, "states": ["normal"] }, { "k": "chest", "x": 220, "y": 650, "open": true, "states": ["ransacked"] },
+        { "k": "plant", "x": 1060, "y": 700 }, { "k": "barrel", "x": 1080, "y": 330 }
+      ],
+      "spawns": { "door": [640, 690, "up"], "bed": [280, 450, "down"], "start": [280, 445, "down"] },
+      "exits": [{ "rect": [585, 760, 110, 40], "to": "tium", "spawn": "emma_door" }],
+      "objects": [
+        { "id": "hero_bed", "x": 280, "y": 430, "r": 70, "label": "調べる", "d": "obj_hero_bed" },
+        { "id": "emma_bed", "x": 430, "y": 430, "r": 60, "label": "調べる", "d": "obj_emma_bed" },
+        { "id": "fireplace", "x": 780, "y": 290, "r": 70, "label": "調べる", "d": "obj_fireplace" },
+        { "id": "stove", "x": 990, "y": 340, "r": 70, "label": "調べる", "d": "obj_stove", "when": { "notFlag": "herbQuestCompleted" } },
+        { "id": "cupboard", "x": 610, "y": 280, "r": 95, "label": "調べる", "d": "obj_cupboard", "when": { "notFlag": "herbQuestCompleted" } },
+        { "id": "shelf", "x": 1040, "y": 580, "r": 70, "label": "調べる", "d": "obj_shelf" },
+        { "id": "chest", "x": 220, "y": 680, "r": 60, "label": "調べる", "d": "obj_chest", "when": { "notFlag": "herbQuestCompleted" } },
+        { "id": "clue_boots", "x": 640, "y": 690, "r": 85, "label": "調べる", "d": "clue_boots", "when": { "quest": { "main_006": "active" }, "notFlag": "clue_boots" } },
+        { "id": "clue_cupboard", "x": 610, "y": 280, "r": 95, "label": "調べる", "d": "clue_cupboard", "when": { "quest": { "main_006": "active" }, "notFlag": "clue_cupboard" } },
+        { "id": "chest_after", "x": 220, "y": 680, "r": 60, "label": "調べる", "d": "obj_chest_after", "when": { "flag": "herbQuestCompleted" } }
+      ],
+      "npcs": [
+        { "id": "emma", "char": "emma", "x": 960, "y": 380, "dir": "left", "when": { "notFlag": "herbQuestCompleted" },
+          "talk": [
+            { "when": { "quest": { "main_001": "active" } }, "d": "emma_morning" },
+            { "when": { "quest": { "main_002": "active" } }, "d": "emma_hint_village" },
+            { "when": { "quest": { "main_003": "active" } }, "d": "emma_hint_herb" },
+            { "d": "emma_idle" }
+          ] }
+      ],
+      "onEnter": [
+        { "when": { "quest": { "main_004": "active" } }, "event": "emma_death" }
+      ]
+    },
+
+    "herb_forest": {
+      "name": "薬草の森", "region": "herb_forest", "size": [2400, 1600], "safe": false, "bgm": "bgm_battle", "ground": "forest", "state": "day",
+      "stateBgm": { "dusk": null },
+      "respawn": [{ "when": { "notFlag": "emmaDeathEventCompleted" }, "map": "emma_house", "spawn": "bed" }, { "map": "tium", "spawn": "chief_front" }],
+      "terrain": [
+        { "t": "path", "pts": [[2440, 800], [2050, 800], [1800, 760], [1500, 820], [1260, 800], [1000, 760], [700, 820], [420, 780]], "w": 90, "kind": "trail" },
+        { "t": "path", "pts": [[1500, 820], [1560, 1100], [1700, 1250]], "w": 60, "kind": "trail" },
+        { "t": "path", "pts": [[1000, 760], [950, 480], [1100, 300]], "w": 60, "kind": "trail" },
+        { "t": "water", "pts": [[1180, -60], [1220, 300], [1170, 620], [1240, 900], [1200, 1200], [1260, 1660]], "w": 90 },
+        { "t": "stones", "x": 1240, "y": 805, "n": 4 },
+        { "t": "clearing", "x": 1900, "y": 800, "rx": 260, "ry": 180 },
+        { "t": "clearing", "x": 600, "y": 900, "rx": 240, "ry": 200 },
+        { "t": "flowers", "x": 1820, "y": 640, "w": 160, "h": 80, "n": 16, "seed": 21, "colors": ["#ffffff", "#ffd76a"] },
+        { "t": "flowers", "x": 560, "y": 1140, "w": 200, "h": 90, "n": 18, "seed": 22, "colors": ["#c9a0ff", "#ffffff"] }
+      ],
+      "bridges": [{ "x": 1180, "y": 760, "w": 120, "h": 90, "log": true }],
+      "props": [
+        { "k": "rock", "x": 1660, "y": 900, "s": 1.1 }, { "k": "rock", "x": 2060, "y": 660, "s": 0.8 },
+        { "k": "log", "x": 1780, "y": 960 }, { "k": "stump", "x": 2000, "y": 980 },
+        { "k": "rock", "x": 820, "y": 640, "s": 1.2 }, { "k": "log", "x": 460, "y": 700 },
+        { "k": "stump", "x": 900, "y": 1000 }, { "k": "rock", "x": 360, "y": 1060, "s": 0.9 },
+        { "k": "mushroom", "x": 1420, "y": 640 }, { "k": "mushroom", "x": 720, "y": 1180 }
+      ],
+      "scatter": [
+        { "k": "tree", "area": [0, 0, 2400, 180], "n": 34, "seed": 31, "min": 80, "s": [1.0, 1.4] },
+        { "k": "tree", "area": [0, 1430, 2400, 170], "n": 34, "seed": 32, "min": 80, "s": [1.0, 1.4] },
+        { "k": "tree", "area": [0, 180, 160, 1250], "n": 12, "seed": 33, "min": 80, "s": [1.0, 1.3] },
+        { "k": "tree", "area": [200, 200, 2000, 1200], "n": 34, "seed": 34, "min": 160, "s": [0.9, 1.3] },
+        { "k": "bush", "area": [200, 200, 2100, 1200], "n": 30, "seed": 35, "min": 110, "s": [0.8, 1.2] }
+      ],
+      "spawns": { "east": [2320, 800, "left"] },
+      "exits": [{ "rect": [2374, 700, 26, 200], "to": "tium", "spawn": "west" }],
+      "objects": [
+        { "id": "h1", "k": "herb", "x": 1760, "y": 600, "item": "healing_herb" },
+        { "id": "h2", "k": "herb", "x": 1640, "y": 1060, "item": "healing_herb" },
+        { "id": "h3", "k": "herb", "x": 1420, "y": 720, "item": "healing_herb" },
+        { "id": "h4", "k": "herb", "x": 1010, "y": 520, "item": "healing_herb" },
+        { "id": "h5", "k": "herb", "x": 880, "y": 1120, "item": "healing_herb" },
+        { "id": "h6", "k": "herb", "x": 690, "y": 800, "item": "healing_herb" },
+        { "id": "h7", "k": "herb", "x": 460, "y": 590, "item": "healing_herb" },
+        { "id": "h8", "k": "herb", "x": 520, "y": 1220, "item": "healing_herb" },
+        { "id": "h9", "k": "herb", "x": 1700, "y": 1260, "item": "healing_herb" },
+        { "id": "b1", "k": "berry", "x": 1960, "y": 1000, "item": "wild_berry" },
+        { "id": "b2", "k": "berry", "x": 1080, "y": 320, "item": "wild_berry" },
+        { "id": "b3", "k": "berry", "x": 380, "y": 860, "item": "wild_berry" },
+        { "id": "sign_forest", "x": 2200, "y": 860, "r": 60, "label": "読む", "d": "obj_sign_forest" }
+      ],
+      "enemies": [
+        { "e": "horn_rabbit", "x": 1700, "y": 820 },
+        { "e": "horn_rabbit", "x": 1450, "y": 1000 },
+        { "e": "horn_rabbit", "x": 900, "y": 700 },
+        { "e": "horn_rabbit", "x": 620, "y": 1000 },
+        { "e": "horn_rabbit", "x": 1500, "y": 500 },
+        { "e": "young_wolf", "x": 760, "y": 480 },
+        { "e": "young_wolf", "x": 420, "y": 950 }
+      ],
+      "onEnter": [
+        { "when": { "quest": { "main_003": "active" }, "notFlag": "forestTutorial" }, "event": "forest_tutorial" }
+      ],
+      "onKill": [{ "when": { "notFlag": "dodgeHintShown" }, "event": "hint_dodge" }],
+      "onGather": [{ "when": { "notFlag": "gatherHintShown" }, "event": "hint_gather" }]
+    },
+
+    "twinmoon_forest": {
+      "name": "ツインムーンの森", "region": "twinmoon_forest", "size": [2400, 1800], "safe": true, "bgm": "bgm_field", "ground": "moonforest", "state": "day",
+      "stateBgm": { "night": null, "dawn": null },
+      "respawn": [{ "when": { "notFlag": "emmaDeathEventCompleted" }, "map": "emma_house", "spawn": "bed" }, { "map": "tium", "spawn": "chief_front" }],
+      "terrain": [
+        { "t": "path", "pts": [[1200, 1860], [1200, 1500], [1150, 1200], [1200, 900], [1200, 640]], "w": 80, "kind": "trail" },
+        { "t": "path", "pts": [[1200, 900], [1600, 760], [1880, 460]], "w": 56, "kind": "trail" },
+        { "t": "water", "pts": [[-60, 1040], [400, 1000], [800, 1060], [1200, 1010], [1600, 1060], [2000, 1000], [2460, 1040]], "w": 80 },
+        { "t": "stones", "x": 1190, "y": 1020, "n": 4, "vertical": true },
+        { "t": "clearing", "x": 1170, "y": 1240, "rx": 280, "ry": 170 },
+        { "t": "clearing", "x": 1200, "y": 560, "rx": 360, "ry": 220 },
+        { "t": "magic_circle", "x": 1200, "y": 690, "r": 110 },
+        { "t": "glowflowers", "x": 1040, "y": 1180, "w": 260, "h": 140, "n": 22, "seed": 41 },
+        { "t": "glowflowers", "x": 1240, "y": 520, "w": 300, "h": 120, "n": 26, "seed": 42 },
+        { "t": "glowflowers", "x": 520, "y": 700, "w": 240, "h": 160, "n": 18, "seed": 43 },
+        { "t": "glowflowers", "x": 1760, "y": 1300, "w": 240, "h": 160, "n": 18, "seed": 44 }
+      ],
+      "props": [
+        { "k": "great_tree", "x": 1200, "y": 470 },
+        { "k": "cave", "x": 1900, "y": 420 },
+        { "k": "rock", "x": 1980, "y": 470, "s": 1.2 }, { "k": "rock", "x": 1800, "y": 470, "s": 1.0 },
+        { "k": "tree", "x": 1000, "y": 1150, "s": 1.25, "variant": "moon" },
+        { "k": "mushroom", "x": 1320, "y": 1300 }, { "k": "mushroom", "x": 900, "y": 640 }, { "k": "log", "x": 1420, "y": 1180 }
+      ],
+      "scatter": [
+        { "k": "tree", "area": [0, 0, 2400, 200], "n": 34, "seed": 51, "min": 80, "s": [1.1, 1.5], "variant": "moon" },
+        { "k": "tree", "area": [0, 1620, 1100, 180], "n": 14, "seed": 52, "min": 80, "s": [1.0, 1.4], "variant": "moon" },
+        { "k": "tree", "area": [1300, 1620, 1100, 180], "n": 14, "seed": 53, "min": 80, "s": [1.0, 1.4], "variant": "moon" },
+        { "k": "tree", "area": [0, 200, 180, 1420], "n": 14, "seed": 54, "min": 80, "s": [1.0, 1.4], "variant": "moon" },
+        { "k": "tree", "area": [2220, 200, 180, 1420], "n": 14, "seed": 55, "min": 80, "s": [1.0, 1.4], "variant": "moon" },
+        { "k": "tree", "area": [200, 200, 2000, 1400], "n": 30, "seed": 56, "min": 170, "s": [0.9, 1.3], "variant": "moon" },
+        { "k": "bush", "area": [200, 200, 2000, 1400], "n": 24, "seed": 57, "min": 110, "s": [0.8, 1.1], "variant": "moon" }
+      ],
+      "fx": { "butterflies": 14, "motes": 40 },
+      "spawns": {
+        "south": [1200, 1720, "up"], "meet_serena": [1120, 1210, "down"], "meet_leon": [1200, 1640, "up"],
+        "tree_front": [1200, 600, "up"], "emma_find": [1250, 640, "up"]
+      },
+      "exits": [{ "rect": [1110, 1774, 180, 26], "to": "tium", "spawn": "north" }],
+      "objects": [
+        { "id": "great_tree", "x": 1200, "y": 520, "r": 110, "label": "調べる", "d": "obj_great_tree" },
+        { "id": "magic_circle", "x": 1200, "y": 690, "r": 90, "label": "調べる", "d": "obj_magic_circle" },
+        { "id": "cave", "x": 1900, "y": 450, "r": 90, "label": "調べる", "d": "obj_cave" },
+        { "id": "flowers", "x": 1040, "y": 1180, "r": 90, "label": "調べる", "d": "obj_glowflower" },
+        { "id": "stream", "x": 700, "y": 1040, "r": 120, "label": "調べる", "d": "obj_stream" }
+      ]
+    }
+  }
+}

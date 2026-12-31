@@ -3405,3 +3405,410 @@ body.touch .pvs-watch-sit { padding: 9px 16px; }
 .pvs-seat { height: 204px; padding-top: 24px; }
 .pvs-seat canvas { width: 108px; height: 108px; }
 #pvs-seats.team .pvs-seat { height: 190px; }
+
+/* ==========================================================
+   メインストーリー（story_scene.js・story_ui.js）
+   body[data-mode="story"]：ストーリーの間 / data-safe="1"：村・家の中（攻撃しない）/ data-starpower="0"：星力が未解放
+   data-stbusy="1"：イベント・会話の間 / data-stcine="1"：回想・一枚絵（主人公が出ない）
+   ========================================================== */
+#story-ui {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    pointer-events: none;
+    font-family: 'DotGothic16', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    color: #fff3dc;
+}
+body[data-mode="story"][data-state="playing"] #story-ui.show { display: block; }
+#story-ui [hidden] { display: none !important; }
+#story-ui button, #story-ui .st-panel, #st-menu, #st-end, #std-catch, #std-box, #st-hint { pointer-events: auto; }
+
+/* HUD：星力が未解放の間は MP と魔法の札を出さない（MP の場所に「星力 未解放」） */
+body[data-mode="story"][data-starpower="0"] #sp-bar,
+body[data-mode="story"][data-starpower="0"] #sp-text,
+body[data-mode="story"][data-starpower="0"] #magic-info { visibility: hidden; }
+body[data-mode="story"][data-starpower="0"] #status-panel::after {
+    content: '星力　未解放';
+    position: absolute;
+    left: 36%;
+    top: 72.5%;
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: rgba(200, 190, 255, 0.75);
+    text-shadow: 0 1px 2px #000;
+    font-family: 'DotGothic16', sans-serif;
+}
+body[data-stcine="1"] #hud-left, body[data-stcine="1"] #debug-info { display: none !important; }
+body[data-mode="story"] #controls-help { display: none !important; }
+body[data-mode="story"] #debug-info { top: 168px; right: 12px; }
+/* メニュー（一時停止）・設定のボタン */
+body[data-mode="story"][data-state="playing"] #pause-btn { display: flex; }
+body[data-mode="story"][data-state="playing"] #settings-btn { display: flex; }
+body[data-mode="story"][data-stbusy="1"] #pause-btn,
+body[data-mode="story"][data-stbusy="1"] #settings-btn { display: none !important; }
+/* スマホ：村・家の中は攻撃のボタンを出さない / 星力が未解放の間は魔法のボタンを出さない / 会話の間はスティックも出さない */
+body.touch[data-mode="story"][data-safe="1"] #action-buttons { display: none; }
+body[data-mode="story"][data-starpower="0"] #btn-magic,
+body[data-mode="story"][data-starpower="0"] #btn-magic-switch { display: none !important; }
+body.touch[data-mode="story"][data-stbusy="1"] #touch-controls { display: none !important; }
+
+/* 上のまん中：今のメインクエスト */
+#st-quest {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%) scale(var(--hud-scale, 1));
+    transform-origin: top center;
+    min-width: 300px;
+    max-width: 520px;
+    padding: 7px 18px 8px;
+    background: linear-gradient(180deg, rgba(30, 18, 10, 0.82), rgba(14, 8, 4, 0.82));
+    border: 2px solid rgba(201, 162, 74, 0.85);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+#st-quest.flash { animation: st-quest-flash 1s ease-out; }
+@keyframes st-quest-flash { 0% { box-shadow: 0 0 0 3px #ffe9a0, 0 0 24px rgba(255, 215, 106, 0.9); } 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); } }
+.stq-head { display: flex; align-items: baseline; gap: 10px; }
+#stq-kind { font-size: 12px; letter-spacing: 2px; color: #1e1206; background: #e8c060; padding: 0 7px; border-radius: 4px; }
+#stq-name { font-size: 18px; letter-spacing: 2px; color: #ffd76a; font-weight: normal; }
+.stq-row { font-size: 15px; line-height: 1.5; color: #fff6e0; }
+.stq-row.met { color: #a8e8a0; }
+body[data-stbusy="1"] #st-quest, body[data-stcine="1"] #st-quest { display: none !important; }
+
+/* マップの名前 */
+#st-area {
+    position: absolute;
+    top: 22%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 40px;
+    letter-spacing: 10px;
+    color: #fff2c8;
+    text-shadow: 0 2px 0 #4a2a08, 0 0 18px rgba(255, 200, 100, 0.6), 0 4px 10px #000;
+    opacity: 0;
+}
+#st-area.show { animation: st-area 3.2s ease-out forwards; }
+@keyframes st-area { 0% { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 下のはしの操作の案内（PC） */
+#st-help {
+    position: absolute;
+    left: 16px;
+    bottom: 10px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: rgba(255, 246, 224, 0.7);
+    text-shadow: 0 1px 2px #000;
+}
+body[data-stbusy="1"] #st-help { display: none; }
+
+/* 話す・調べるボタン（酒場と同じ形） */
+#st-act {
+    position: absolute;
+    left: 50%;
+    bottom: 40px;
+    transform: translateX(-50%) scale(var(--hud-scale, 1));
+    transform-origin: bottom center;
+    min-width: 180px;
+    padding: 11px 26px;
+    font-family: inherit;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: #2a1606;
+    background: linear-gradient(180deg, #ffe9a0, #d9a93e);
+    border: 3px solid #fff3c4;
+    border-radius: 30px;
+    cursor: pointer;
+    animation: tv-act-glow 1.4s ease-in-out infinite;
+}
+body:not(.touch) #st-act::before {
+    content: 'E';
+    display: inline-block;
+    margin-right: 10px;
+    padding: 0 7px;
+    font-size: 16px;
+    letter-spacing: 0;
+    vertical-align: 2px;
+    border: 2px solid #5a3408;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.55);
+}
+body.touch #st-act {
+    left: auto;
+    right: 60px;
+    bottom: 60px;
+    min-width: 0;
+    padding: 18px 30px;
+    font-size: 26px;
+    transform: scale(var(--hud-scale, 1));
+    transform-origin: bottom right;
+}
+/* 戦うマップ：攻撃のボタンの上 */
+body.touch[data-safe="0"] #st-act { bottom: calc(60px + 34vmin); }
+
+/* 操作の説明 */
+#st-hint {
+    position: absolute;
+    right: 16px;
+    top: 250px;
+    max-width: 380px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px 10px 14px;
+    background: rgba(14, 18, 46, 0.9);
+    border: 2px solid #8fb4ff;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    transform: scale(var(--hud-scale, 1));
+    transform-origin: top right;
+}
+#st-hint.show { animation: st-hint-in 0.35s ease-out; }
+@keyframes st-hint-in { from { opacity: 0; transform: translateX(20px) scale(var(--hud-scale, 1)); } }
+#st-hint b { flex: none; font-weight: normal; font-size: 13px; color: #14183a; background: #9fc0ff; padding: 1px 6px; border-radius: 4px; }
+#st-hint-text { font-size: 16px; line-height: 1.5; color: #eef2ff; }
+#st-hint-close { flex: none; font-family: inherit; font-size: 14px; color: #c8d4ff; background: none; border: none; cursor: pointer; padding: 0 2px; }
+body[data-stcine="1"] #st-hint { display: none !important; }
+
+/* 知らせ（手に入れた・クエスト開始など） */
+#st-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 120px;
+    transform: translateX(-50%);
+    padding: 8px 22px;
+    font-size: 19px;
+    letter-spacing: 1px;
+    color: #fff6de;
+    background: rgba(20, 12, 6, 0.88);
+    border: 2px solid #c9a24a;
+    border-radius: 22px;
+    white-space: nowrap;
+    opacity: 0;
+}
+#st-toast.show { animation: st-toast var(--sec, 2.6s) ease-out forwards; }
+@keyframes st-toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 10% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 会話の窓 */
+#st-dialog { position: absolute; inset: 0; }
+#std-catch { position: absolute; inset: 0; cursor: pointer; }
+#std-box {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    width: 1080px;
+    min-height: 168px;
+    transform: translateX(-50%);
+    padding: 16px 30px 18px 300px;
+    background: linear-gradient(180deg, rgba(34, 22, 14, 0.94), rgba(18, 10, 6, 0.96));
+    border: 3px solid #c9a24a;
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 230, 160, 0.1);
+    cursor: pointer;
+}
+#st-dialog.narr #std-box { padding-left: 60px; padding-right: 60px; text-align: center; background: rgba(6, 6, 16, 0.86); border-color: rgba(200, 200, 255, 0.45); }
+#st-dialog.narr #std-text { color: #e8e6ff; }
+#std-name {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 1px 16px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: #ffd76a;
+    border-bottom: 2px solid rgba(201, 162, 74, 0.75);
+}
+#std-text { min-height: 84px; font-size: 25px; line-height: 1.65; letter-spacing: 1px; white-space: pre-line; color: #fff6e0; }
+#std-next { position: absolute; right: 26px; bottom: 12px; font-size: 18px; color: #ffd76a; animation: std-next 0.8s ease-in-out infinite alternate; }
+@keyframes std-next { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+.std-tools { position: absolute; right: 16px; top: -40px; display: flex; gap: 8px; }
+.std-tools .ui-btn {
+    font-family: inherit;
+    font-size: 15px;
+    padding: 4px 14px;
+    color: #f2e8d0;
+    background: rgba(20, 12, 6, 0.85);
+    border: 2px solid rgba(201, 162, 74, 0.7);
+    border-radius: 14px;
+    cursor: pointer;
+}
+.std-tools .ui-btn small { margin-left: 6px; font-size: 11px; opacity: 0.7; }
+.std-tools .ui-btn:hover { background: rgba(90, 60, 20, 0.95); }
+#std-portrait {
+    position: absolute;
+    left: calc(50% - 540px + 14px);
+    bottom: 20px;
+    width: 262px;
+    height: 297px;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+    z-index: 1;
+}
+#std-portrait canvas, #std-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; image-rendering: auto; }
+#std-portrait.star { filter: drop-shadow(0 0 14px rgba(150, 200, 255, 0.7)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+#std-choices {
+    position: absolute;
+    right: calc(50% - 520px);
+    bottom: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 260px;
+}
+.std-choice {
+    position: relative;
+    font-family: inherit;
+    font-size: 21px;
+    letter-spacing: 2px;
+    padding: 10px 18px 10px 32px;
+    text-align: left;
+    color: #fff3d6;
+    background: rgba(30, 18, 10, 0.94);
+    border: 2px solid rgba(201, 162, 74, 0.75);
+    border-radius: 10px;
+    cursor: pointer;
+}
+.std-choice.focused, .std-choice:hover { color: #fff7d0; background: rgba(110, 76, 24, 0.96); box-shadow: 0 0 0 2px rgba(255, 215, 110, 0.6); }
+.std-choice.focused::before { content: '▶'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: #ffd76a; }
+body.touch #std-text { font-size: 28px; }
+
+/* 章の札・時間が流れる札（まっ黒の上に文字） */
+#st-card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: #000;
+    pointer-events: auto;
+}
+#st-card.show #stc-title, #st-card.show #stc-sub { animation: st-card 3s ease-out both; }
+#st-card.show #stc-sub { animation-delay: 0.35s; }
+@keyframes st-card { 0% { opacity: 0; letter-spacing: 22px; } 30% { opacity: 1; } 100% { opacity: 1; } }
+#stc-title { font-size: 34px; letter-spacing: 14px; color: #c9b8ff; text-shadow: 0 0 16px rgba(150, 130, 255, 0.6); }
+#stc-sub { font-size: 54px; letter-spacing: 12px; color: #fff2c8; text-shadow: 0 0 20px rgba(255, 220, 140, 0.55), 0 4px 10px #000; }
+#st-card.time #stc-title { font-size: 30px; letter-spacing: 6px; color: #e8e4ff; text-shadow: none; }
+
+/* 会話ログ・メニュー・章の終わりのパネル */
+.st-panel, #stm-panel, .ste-panel {
+    background: linear-gradient(180deg, #3a2414, #1e120a);
+    border: 3px solid #c9a24a;
+    border-radius: 14px;
+    box-shadow: 0 6px 30px rgba(0, 0, 0, 0.75), inset 0 0 0 2px rgba(255, 230, 160, 0.12);
+}
+.st-btn {
+    font-family: inherit;
+    font-size: 18px;
+    letter-spacing: 2px;
+    padding: 9px 16px;
+    color: #fff3d6;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(201, 162, 74, 0.6);
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+}
+.st-btn.focused, .st-btn:hover, .st-btn.on { color: #fff7d0; background: rgba(201, 162, 74, 0.3); box-shadow: 0 0 0 2px rgba(255, 215, 110, 0.55); }
+.st-btn.primary { color: #2a1606; background: linear-gradient(180deg, #ffd977, #c8902e); border-color: #ffe9a8; }
+.st-btn.primary.focused, .st-btn.primary:hover { background: linear-gradient(180deg, #ffe9a0, #e0a640); }
+.st-btn.back { color: #d8d2f0; }
+#st-log {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 900px;
+    height: 560px;
+    transform: translate(-50%, -50%) scale(var(--hud-scale, 1));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 24px;
+    z-index: 3;
+}
+#st-log h3 { font-weight: normal; font-size: 24px; letter-spacing: 6px; color: #ffd76a; text-align: center; }
+#stl-list { flex: 1; overflow-y: auto; padding-right: 8px; font-size: 18px; line-height: 1.6; }
+.stl-line { padding: 4px 2px; border-bottom: 1px solid rgba(201, 162, 74, 0.18); }
+.stl-line b { display: inline-block; min-width: 140px; margin-right: 12px; font-weight: normal; color: #ffd76a; }
+.stl-line.narr span { color: #d8d4f4; }
+#stl-close { align-self: center; text-align: center; min-width: 160px; }
+
+#st-menu { position: absolute; inset: 0; background: rgba(4, 3, 12, 0.6); display: flex; align-items: center; justify-content: center; z-index: 2; }
+#stm-panel {
+    width: 1040px;
+    height: 600px;
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 18px;
+    padding: 20px 22px;
+    transform: scale(var(--hud-scale, 1));
+}
+.stm-side { display: flex; flex-direction: column; gap: 6px; }
+#stm-hero { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px 10px; margin-bottom: 4px; border-bottom: 2px solid rgba(201, 162, 74, 0.4); }
+#stm-hero b { font-weight: normal; font-size: 22px; color: #ffd76a; letter-spacing: 2px; }
+#stm-hero span { font-size: 16px; }
+#stm-hero small { font-size: 13px; color: #d8ccb0; }
+.stm-side .st-btn { padding: 7px 14px; font-size: 17px; }
+#stm-body { overflow-y: auto; padding: 4px 10px 4px 4px; display: flex; flex-direction: column; gap: 8px; }
+#stm-body h3 { font-weight: normal; font-size: 26px; letter-spacing: 6px; color: #ffd76a; margin-bottom: 4px; }
+#stm-body p { font-size: 17px; line-height: 1.6; }
+.stm-note { color: #d8ccb0; }
+.stm-cur { color: #ffe9a0; font-size: 19px !important; margin-top: 10px; }
+.stm-obj { padding-left: 12px; }
+.stm-desc { min-height: 54px; padding: 8px 10px; color: #f2ead8; background: rgba(0, 0, 0, 0.25); border-radius: 8px; }
+.stm-stats { color: #ffe9a0; }
+.stm-locked { font-size: 24px !important; letter-spacing: 4px; color: #b8aaf0; }
+.stm-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: inherit;
+    font-size: 18px;
+    padding: 8px 14px;
+    color: #fff3d6;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(201, 162, 74, 0.45);
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+}
+.stm-item.focused, .stm-item:hover { background: rgba(201, 162, 74, 0.28); box-shadow: 0 0 0 2px rgba(255, 215, 110, 0.55); }
+.stm-item.primary { color: #2a1606; background: linear-gradient(180deg, #ffd977, #c8902e); }
+.stm-icon { width: 28px; height: 28px; flex: none; object-fit: contain; }
+.stm-icon.dot { display: inline-block; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 18%, var(--c) 30%, rgba(0, 0, 0, 0.5) 100%); border: 2px solid #2a1a12; }
+.stm-iname { flex: 1; }
+.stm-iname em { margin-left: 10px; font-style: normal; font-size: 13px; color: #1e1206; background: #a8e8a0; padding: 0 6px; border-radius: 4px; }
+.stm-inum { color: #ffe9a0; }
+.stm-use { font-size: 14px; padding: 2px 10px; color: #1e1206; background: #ffd76a; border-radius: 10px; }
+.stm-slot { width: 44px; color: #d8ccb0; font-size: 15px; }
+.stm-quest { padding: 10px 12px; background: rgba(0, 0, 0, 0.22); border: 2px solid rgba(201, 162, 74, 0.35); border-radius: 10px; }
+.stm-quest.done { opacity: 0.6; }
+.stm-quest.reportable { border-color: #ffd76a; }
+.stmq-head { display: flex; align-items: center; gap: 10px; }
+.stmq-head b { flex: 1; font-weight: normal; font-size: 19px; color: #ffe9a0; }
+.stmq-type { font-size: 12px; padding: 0 6px; border-radius: 4px; color: #1e1206; background: #c9b8ff; }
+.stmq-state { font-size: 13px; padding: 1px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); }
+.stm-quest.active .stmq-state, .stm-quest.achieved .stmq-state { background: #4a7ad8; color: #fff; }
+.stm-quest.reportable .stmq-state { background: #ffd76a; color: #1e1206; }
+.stmq-desc { font-size: 15px !important; color: #d8ccb0; margin: 4px 0; }
+.stmq-obj { font-size: 15px; padding-left: 8px; }
+.stmq-obj.met { color: #a8e8a0; }
+.stm-world { width: 100%; max-width: 760px; border: 3px solid #8a6a3a; border-radius: 8px; background: #9ac0d8; }
+
+#st-end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); z-index: 4; }
+.ste-panel { width: 720px; padding: 30px 36px 24px; display: flex; flex-direction: column; gap: 12px; text-align: center; transform: scale(var(--hud-scale, 1)); }
+#ste-title { font-weight: normal; font-size: 32px; letter-spacing: 6px; color: #ffd76a; text-shadow: 0 2px 0 #6b3e10, 0 4px 8px #000; }
+#ste-text { font-size: 18px; line-height: 1.7; color: #f2ead8; margin-bottom: 8px; }
+.ste-panel .st-btn { text-align: center; }
+
+/* メインストーリーの最初の画面 */
+#story-save-info { display: block; font-size: 13px; color: #d8ccb0; letter-spacing: 1px; }
+#story-continue.disabled { opacity: 0.45; }
+.story-status { min-height: 22px; font-size: 15px; color: #d8ccb0; text-align: center; }
+.story-confirm-text { font-size: 18px; line-height: 1.7; text-align: center; color: #fff3d6; margin: 4px 0 10px; }
+#story-ow-yes { color: #fff0ec; background: linear-gradient(180deg, rgba(170, 50, 36, 0.95), rgba(96, 22, 14, 0.95)); border-color: #ff9a7a; }
+#scr-story-new .hero-cards { margin-top: 6px; }
+#scr-story-new .profile-name { margin-top: 10px; }
