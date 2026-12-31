@@ -152,7 +152,22 @@ const StoryCond = {
 const StoryQuests = {
     STATES: ['locked', 'available', 'active', 'achieved', 'reportable', 'done'],
     LABELS: { locked: '未解放', available: '受注可能', active: '進行中', achieved: '目標達成', reportable: '報告可能', done: '完了' },
-    TYPE_LABELS: { main: 'メイン', sub: 'サブ', hunt: '討伐', gather: '採集', explore: '探索', training: '修行' },
+    TYPE_LABELS: { main: 'メイン', sub: 'サブ', hunt: '討伐', gather: '採集', explore: '探索', training: '修行', challenge: 'チャレンジ' },
+    // クエストのメニューの分け方（クエストのボタン・左上のクエストを押すと開く）
+    CATS: [
+        { id: 'main', name: 'メインクエスト', desc: '物語を進めるクエスト。' },
+        { id: 'sub', name: 'サブクエスト', desc: '出会った人から頼まれる、少し長いクエスト。' },
+        { id: 'mini', name: 'ミニクエスト', desc: '採取・討伐・探索などの、すぐ終わる小さなクエスト。' },
+        { id: 'challenge', name: 'チャレンジクエスト', desc: '強い敵やむずかしい条件にいどむ、腕だめしのクエスト。' }
+    ],
+    // quests.json の cat（なければ type から：main・training → メイン / sub → サブ / challenge → チャレンジ / ほか → ミニ）
+    catOf(def) {
+        if (!def) return 'main';
+        if (def.cat) return def.cat;
+        const t = def.type;
+        return t === 'main' || t === 'training' ? 'main' : t === 'sub' ? 'sub' : t === 'challenge' ? 'challenge' : 'mini';
+    },
+    cat(id) { return this.CATS.find(c => c.id === id) || this.CATS[0]; },
     
     stateOf(state, id) {
         const q = state.quests && state.quests[id];

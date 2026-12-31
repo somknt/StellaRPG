@@ -1969,7 +1969,7 @@ class ScreenManager {
                 if (save && ready) {
                     const ch = StoryData.chapter(save.chapter);
                     const map = StoryData.map(save.map);
-                    info.textContent = `${save.hero.name}　Lv.${save.level}　${ch ? ch.no + '「' + ch.title + '」' : ''}　${map ? map.name : ''}`;
+                    info.textContent = `${save.hero.name}　Lv.${save.level}　${ch ? ch.no + '「' + ch.title + '」' : ''}　${map ? String(map.name).replace(/\{player\}/g, save.hero.name) : ''}`;
                 } else info.textContent = save ? '' : 'セーブデータはありません';
             }
             if (status) status.textContent = ready ? '' : (StoryData.error ? 'ストーリーのデータを読めませんでした。通信を確かめて、もう一度開いてください' : 'ストーリーを読みこんでいます…');
@@ -2448,6 +2448,18 @@ class ScreenManager {
             this.refreshSettings();
             this.toast('音量を最初の設定に戻しました');
         });
+        // スマホ：スティック・ボタンの場所と大きさを変える画面
+        const layoutBtn = this.$('settings-touch-layout');
+        if (layoutBtn) layoutBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (this.busy || !window.TouchControls) return;
+            pressEffect(layoutBtn);
+            playSE('ui_select');
+            TouchControls.openEditor((saved) => {
+                this.refreshSettings();
+                if (saved) this.toast('スティック・ボタンの場所を保存しました');
+            });
+        });
         // 操作説明のタブ
         for (const tab of this.root.querySelectorAll('.set-tab')) {
             tab.addEventListener('click', (e) => {
@@ -2470,6 +2482,8 @@ class ScreenManager {
             this._tabChosen = true;
             this.showControlsTab(document.body.classList.contains('touch') ? 'touch' : 'keyboard');
         }
+        const layoutBtn = this.$('settings-touch-layout');
+        if (layoutBtn) layoutBtn.hidden = !document.body.classList.contains('touch');
         for (const row of this.root.querySelectorAll('.set-row[data-key]')) {
             const v = s.get(row.dataset.key);
             if (row.dataset.type === 'volume') {

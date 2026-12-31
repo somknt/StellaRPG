@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1a1a2e">
     <!-- 版の番号（tools/bump_version.ps1 が書く。css・js の ?v= も同じ番号。js/updater.js が version.json と比べて、新しい版なら読み直す） -->
-    <meta name="app-version" content="202612311711">
+    <meta name="app-version" content="202612311848">
     <!-- ホーム画面に追加したとき、ブラウザのバーなしの全画面で起動する -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
-    <link rel="stylesheet" href="css/style.css?v=202612311711">
+    <link rel="stylesheet" href="css/style.css?v=202612311848">
 </head>
 <body data-state="loading">
     <!-- ゲーム画面（1280x720 で作り、端末の画面サイズに合わせて JS で拡大縮小する） -->
@@ -577,6 +577,8 @@
                         <div class="set-row pc-only" data-key="showHelp" data-type="toggle" data-nav data-adjust>
                             <span class="set-label">操作方法の表示</span><span class="set-toggle">ON</span>
                         </div>
+                        <!-- スマホだけ：スティック・攻撃・回避・魔法のボタンの場所・大きさ・濃さを変える（touch_controls.js の openEditor） -->
+                        <button class="set-reset ui-btn" id="settings-touch-layout" type="button" data-nav hidden>スティック・ボタンの場所と大きさを変える</button>
                         <p class="set-note">設定はこの端末に保存されます</p>
                     </div>
                     <div class="settings-col">
@@ -762,6 +764,8 @@
             </div>
             <!-- マップに入った時の名前 -->
             <div id="st-area" hidden></div>
+            <!-- 手に入れた物（右上の全体マップのすぐ下に、少しのあいだ並べて出す。top は story_ui.js の layout） -->
+            <div id="st-gets" aria-live="polite"></div>
             <p id="st-help" class="pc-only">WASD：移動　E / Enter：話す・調べる　左クリック / Space：攻撃　右クリック / C：回避　I：バッグ　Esc：メニュー</p>
             <!-- 人・物の近く：話す・調べるボタン -->
             <button class="ui-btn" id="st-act" type="button" hidden>話す</button>
@@ -790,7 +794,8 @@
             </div>
             <!-- メニュー（開いている間はゲームが止まる）
                  バッグ（左下のバッグのボタン・I キー）：持ち物・装備・魔法
-                 一時停止（右上の ‖ ボタン・Esc / P）：クエスト・ワールドマップ・会話ログ・セーブ・設定・メインメニューへ -->
+                 一時停止（右上の ‖ ボタン・Esc / P）：クエスト・ワールドマップ・会話ログ・セーブ・設定・メインメニューへ
+                 クエスト（左上のクエスト・一時停止のクエスト）：メイン・サブ・ミニ・チャレンジの4つだけ -->
             <div id="st-menu" hidden>
                 <div id="stm-panel">
                     <div class="stm-side">
@@ -806,7 +811,11 @@
                         <button class="ui-btn st-btn" type="button" data-nav data-group="pause" data-stm="save">セーブ</button>
                         <button class="ui-btn st-btn" type="button" data-nav data-group="pause" data-stm="settings">設定</button>
                         <button class="ui-btn st-btn back" type="button" data-nav data-group="pause" data-stm="exit">メインメニューへ</button>
-                        <button class="ui-btn st-btn back stm-close" type="button" data-nav data-group="bag" data-stm="resume">閉じる</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="quest" data-stm="qcat:main">メインクエスト</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="quest" data-stm="qcat:sub">サブクエスト</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="quest" data-stm="qcat:mini">ミニクエスト</button>
+                        <button class="ui-btn st-btn" type="button" data-nav data-group="quest" data-stm="qcat:challenge">チャレンジクエスト</button>
+                        <button class="ui-btn st-btn back stm-close" type="button" data-nav data-group="bag quest" data-stm="resume">閉じる</button>
                     </div>
                     <div id="stm-body"></div>
                 </div>
@@ -843,6 +852,25 @@
             <!-- 魔法の選択：長押しで星形パレットを出し、指を滑らせて離した属性を選ぶ（data-key なし＝専用処理） -->
             <!-- assets/ui/magic_palette/ に画像を置くと、その画像の見た目になる（置いていない間は今の丸い見た目） -->
             <button class="touch-btn" id="btn-magic-switch" aria-label="魔法の選択"><img id="magic-switch-icon" alt="" hidden><span id="magic-switch-label">炎</span></button>
+        </div>
+    </div>
+    
+    <!-- スティック・ボタンの場所と大きさを変える画面（設定から。touch_controls.js の openEditor）
+         スティック・ボタンを指でうごかす。上の帯で大きさ・濃さを変えて「決定」 -->
+    <div id="tc-editor" hidden>
+        <div class="tce-bg"></div>
+        <div id="tc-editor-bar">
+            <p class="tce-title">スティックとボタンを指でうごかして、場所を決めてね</p>
+            <div class="tce-rows">
+                <div class="tce-row"><span>ボタンの大きさ</span><button class="ui-btn" type="button" data-tce="btnScale:-1">−</button><b id="tce-btnScale">100%</b><button class="ui-btn" type="button" data-tce="btnScale:1">＋</button></div>
+                <div class="tce-row"><span>スティックの大きさ</span><button class="ui-btn" type="button" data-tce="stickScale:-1">−</button><b id="tce-stickScale">100%</b><button class="ui-btn" type="button" data-tce="stickScale:1">＋</button></div>
+                <div class="tce-row"><span>濃さ</span><button class="ui-btn" type="button" data-tce="alpha:-1">−</button><b id="tce-alpha">100%</b><button class="ui-btn" type="button" data-tce="alpha:1">＋</button></div>
+            </div>
+            <div class="tce-btns">
+                <button class="ui-btn" type="button" data-tce="reset">最初にもどす</button>
+                <button class="ui-btn" type="button" data-tce="cancel">やめる</button>
+                <button class="ui-btn tce-ok" type="button" data-tce="ok">決定</button>
+            </div>
         </div>
     </div>
     
@@ -891,50 +919,50 @@
     
     <!-- Scripts -->
     <!-- 新しい版が出たら読み直す（スマホで古いまま遊ばないように） -->
-    <script src="js/updater.js?v=202612311711"></script>
-    <script src="js/utils.js?v=202612311711"></script>
-    <script src="js/input.js?v=202612311711"></script>
-    <script src="js/sound.js?v=202612311711"></script>
-    <script src="js/assets.js?v=202612311711"></script>
-    <script src="js/character_select.js?v=202612311711"></script>
-    <script src="js/map_tileset.js?v=202612311711"></script>
-    <script src="js/player.js?v=202612311711"></script>
-    <script src="js/enemy.js?v=202612311711"></script>
-    <script src="js/magic.js?v=202612311711"></script>
-    <script src="js/damage_numbers.js?v=202612311711"></script>
-    <script src="js/map.js?v=202612311711"></script>
-    <script src="js/arena_map.js?v=202612311711"></script>
-    <script src="js/ruins_map.js?v=202612311711"></script>
-    <script src="js/battlefield_map.js?v=202612311711"></script>
-    <script src="js/tavern_map.js?v=202612311711"></script>
-    <script src="js/story_data.js?v=202612311711"></script>
-    <script src="js/story_map.js?v=202612311711"></script>
-    <script src="js/battle_mode.js?v=202612311711"></script>
-    <script src="js/online_config.js?v=202612311711"></script>
-    <script src="js/account.js?v=202612311711"></script>
+    <script src="js/updater.js?v=202612311848"></script>
+    <script src="js/utils.js?v=202612311848"></script>
+    <script src="js/input.js?v=202612311848"></script>
+    <script src="js/sound.js?v=202612311848"></script>
+    <script src="js/assets.js?v=202612311848"></script>
+    <script src="js/character_select.js?v=202612311848"></script>
+    <script src="js/map_tileset.js?v=202612311848"></script>
+    <script src="js/player.js?v=202612311848"></script>
+    <script src="js/enemy.js?v=202612311848"></script>
+    <script src="js/magic.js?v=202612311848"></script>
+    <script src="js/damage_numbers.js?v=202612311848"></script>
+    <script src="js/map.js?v=202612311848"></script>
+    <script src="js/arena_map.js?v=202612311848"></script>
+    <script src="js/ruins_map.js?v=202612311848"></script>
+    <script src="js/battlefield_map.js?v=202612311848"></script>
+    <script src="js/tavern_map.js?v=202612311848"></script>
+    <script src="js/story_data.js?v=202612311848"></script>
+    <script src="js/story_map.js?v=202612311848"></script>
+    <script src="js/battle_mode.js?v=202612311848"></script>
+    <script src="js/online_config.js?v=202612311848"></script>
+    <script src="js/account.js?v=202612311848"></script>
     <!-- マルチプレイの通信（supabase-js 2.118.0 を同じサーバーから読む・Realtime の WebSocket） -->
-    <script src="js/vendor/supabase.js?v=202612311711"></script>
-    <script src="js/net.js?v=202612311711"></script>
-    <script src="js/settings.js?v=202612311711"></script>
-    <script src="js/boss_data.js?v=202612311711"></script>
-    <script src="js/boss_ai.js?v=202612311711"></script>
-    <script src="js/golem_ai.js?v=202612311711"></script>
-    <script src="js/armor_ai.js?v=202612311711"></script>
-    <script src="js/battle_records.js?v=202612311711"></script>
-    <script src="js/boss_battle.js?v=202612311711"></script>
-    <script src="js/tavern.js?v=202612311711"></script>
-    <script src="js/mp_battle.js?v=202612311711"></script>
-    <script src="js/coop_down.js?v=202612311711"></script>
-    <script src="js/pvp_battle.js?v=202612311711"></script>
-    <script src="js/watch.js?v=202612311711"></script>
-    <script src="js/story_ui.js?v=202612311711"></script>
-    <script src="js/story_scene.js?v=202612311711"></script>
-    <script src="js/title_atlas.js?v=202612311711"></script>
-    <script src="js/screens.js?v=202612311711"></script>
-    <script src="js/minimap.js?v=202612311711"></script>
-    <script src="js/ui.js?v=202612311711"></script>
-    <script src="js/game.js?v=202612311711"></script>
-    <script src="js/touch_controls.js?v=202612311711"></script>
-    <script src="js/main.js?v=202612311711"></script>
+    <script src="js/vendor/supabase.js?v=202612311848"></script>
+    <script src="js/net.js?v=202612311848"></script>
+    <script src="js/settings.js?v=202612311848"></script>
+    <script src="js/boss_data.js?v=202612311848"></script>
+    <script src="js/boss_ai.js?v=202612311848"></script>
+    <script src="js/golem_ai.js?v=202612311848"></script>
+    <script src="js/armor_ai.js?v=202612311848"></script>
+    <script src="js/battle_records.js?v=202612311848"></script>
+    <script src="js/boss_battle.js?v=202612311848"></script>
+    <script src="js/tavern.js?v=202612311848"></script>
+    <script src="js/mp_battle.js?v=202612311848"></script>
+    <script src="js/coop_down.js?v=202612311848"></script>
+    <script src="js/pvp_battle.js?v=202612311848"></script>
+    <script src="js/watch.js?v=202612311848"></script>
+    <script src="js/story_ui.js?v=202612311848"></script>
+    <script src="js/story_scene.js?v=202612311848"></script>
+    <script src="js/title_atlas.js?v=202612311848"></script>
+    <script src="js/screens.js?v=202612311848"></script>
+    <script src="js/minimap.js?v=202612311848"></script>
+    <script src="js/ui.js?v=202612311848"></script>
+    <script src="js/game.js?v=202612311848"></script>
+    <script src="js/touch_controls.js?v=202612311848"></script>
+    <script src="js/main.js?v=202612311848"></script>
 </body>
 </html>

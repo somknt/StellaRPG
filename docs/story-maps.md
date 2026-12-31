@@ -19,7 +19,7 @@
 | id | 名前 | 大きさ | 戦い | 状態（見た目） |
 |---|---|---|---|---|
 | tium | ティウム | 2560×1920 | なし（村） | day（昼）/ dusk（夕方）/ night（夜） |
-| emma_house | エマの家 | 1280×800 | なし（家の中） | normal（いつも）/ ransacked（荒らされた後） |
+| emma_house | 主人公の家（画面には「{player}の家」＝主人公の名前で出す） | 1280×800 | なし（家の中） | normal（いつも）/ ransacked（荒らされた後） |
 | herb_forest | 薬草の森 | 2400×1600 | あり（角ウサギ・草原狼の子ども） | day / dusk / night |
 | twinmoon_forest | ツインムーンの森 | 2400×1800 | なし | day / night（序章）/ dawn（序章の明け方）/ dusk |
 
@@ -43,7 +43,7 @@ ChatGPT_ティウム村画像生成.txt の全体マップ（2560×1920）と同
 ### 薬草の森
 
 - 東の出口が村へ、その近くが戦いの練習の空き地です。
-- 森の中には、まん中を南北に流れる小川（丸太の橋）、岩・倒木・切り株・きのこがあります。
+- 森の中には、まん中を南北に流れる小川（丸太の橋。幅 200 で、川の当たりより広い）、岩・倒木・切り株・きのこがあります。
 - 薬草が9か所、森イチゴが3か所あります。クエストで要るのは5つです。
 - 敵：角ウサギ5匹、草原狼の子ども2匹。マップに入るたびに出直します。
 
@@ -51,7 +51,7 @@ ChatGPT_ティウム村画像生成.txt の全体マップ（2560×1920）と同
 
 - 南の出口が村です。北に神秘的な大樹と古い魔法陣があります。
 - 東の奥に隠された洞窟がありますが、光の膜でふさがれています（星力を覚えた後に入れるようにする予定）。
-- まん中に小川（飛び石）、セレナとレオンが出会った空き地があります。
+- まん中に東西に流れる小川（たての木の橋で北へ渡る）、セレナとレオンが出会った空き地があります。
 - 青白く光る花・月光蝶・光の粒があります。
 
 ## 書き方（maps.json）
@@ -65,7 +65,7 @@ ChatGPT_ティウム村画像生成.txt の全体マップ（2560×1920）と同
 | `ground` | 地面の色（grass / forest / moonforest / wood） |
 | `state`・`stateBgm` | 最初の見た目の状態と、状態ごとの BGM（null ＝ 音を消す） |
 | `terrain` | 地面に描く物：path・water・plaza・field・flowers・glowflowers・clearing・stones・magic_circle・rug・decal |
-| `bridges` | 橋（この上は川を渡れる） |
+| `bridges` | 橋（この上は川を渡れる）。`log`：丸太の橋 / `vertical`：たての橋（上下に渡る）。足元のまん中が橋の四角の中なら川の当たりがなくなるので、橋は川の当たり（川の幅の半分 + 4 + 足元の幅 14）より広くする |
 | `fences` | 柵（折れ線）。`low`：低い柵 / `states`：出る状態 |
 | `props` | 置き物：house・tree・great_tree・bush・rock・well・lamp・bench・sign・barrel・crate・stall・haystack・scarecrow・woodpile・planter・cart・fence_broken・log・stump・mushroom・cave・bed・fireplace・stove・cupboard・table・chair・shelf・chest・plant |
 | `scatter` | 木や茂みを、決まった乱数で範囲に散らす（道・川・家の上には置かない） |

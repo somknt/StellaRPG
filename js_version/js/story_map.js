@@ -872,6 +872,16 @@ const StoryArt = {
             }
             return;
         }
+        if (b.vertical) {
+            // たての橋（上下に渡る）：板は横、手すりは左右
+            g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(b.x + 6, b.y + 6, b.w, b.h);
+            g.fillStyle = '#9a6a3a'; g.fillRect(b.x, b.y, b.w, b.h);
+            g.fillStyle = '#7a5230';
+            for (let y = b.y; y < b.y + b.h; y += 14) g.fillRect(b.x, y, b.w, 2);
+            g.fillStyle = '#5e3e24'; g.fillRect(b.x - 4, b.y - 4, 10, b.h + 8); g.fillRect(b.x + b.w - 6, b.y - 4, 10, b.h + 8);
+            for (const y of [b.y - 6, b.y + b.h / 2 - 6, b.y + b.h - 8]) { g.fillStyle = '#4a2e18'; g.fillRect(b.x - 6, y, 14, 14); g.fillRect(b.x + b.w - 8, y, 14, 14); }
+            return;
+        }
         g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(b.x, b.y + 6, b.w, b.h);
         g.fillStyle = '#9a6a3a'; g.fillRect(b.x, b.y, b.w, b.h);
         g.fillStyle = '#7a5230';

@@ -34,6 +34,7 @@ const TouchControls = {
         this.loadMagicSkin();
         this.setupFullscreen();
         this.setupAutoLandscape();
+        this.applyLayout(window.settings && settings.get('touchLayout'));
         
         // iOS Safari はピンチ操作を独自イベントで送ってくるので止める
         document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -71,8 +72,8 @@ const TouchControls = {
         this.container.style.setProperty('--scale', scale);
         
         // スマホでは画面が縮むぶん、左上のステータスを拡大して読める大きさを保つ
-        // （画面上で約 0.6 倍相当になるように。大きすぎるとゲーム画面を隠してしまう）
-        const hudScale = this.isTouch ? Math.min(1.6, Math.max(1, 0.6 / scale)) : 1;
+        // （画面上で約 0.54 倍相当になるように。大きすぎるとゲーム画面を隠して窮屈になる）
+        const hudScale = this.isTouch ? Math.min(1.45, Math.max(1, 0.54 / scale)) : 1;
         this.container.style.setProperty('--hud-scale', hudScale);
         
         document.body.classList.toggle('portrait', vh > vw);
@@ -494,6 +495,159 @@ const TouchControls = {
             icon.hidden = true;
         }
         btn.classList.toggle('has-icon', !!src);
+    },
+    
+    // ---------- スティック・ボタンの場所と大きさ（設定の touchLayout） ----------
+    // { btnScale, stickScale, alpha, stick:{dx,dy}, attack:{dx,dy}, dodge, magic, sw }
+    //   dx・dy：いつもの場所からずらした分（vmin。画面の短い辺の 1/100）。null なら全部いつもの通り
+    LAYOUT_PARTS: { stick: 'stick-base', attack: 'btn-attack', dodge: 'btn-dodge', magic: 'btn-magic', sw: 'btn-magic-switch' },
+    LAYOUT_RANGE: { btnScale: [0.7, 1.5, 0.1], stickScale: [0.7, 1.5, 0.1], alpha: [0.3, 1, 0.1] },
+    
+    applyLayout(L) {
+        const l = L || {};
+        const tc = document.getElementById('touch-controls');
+        if (!tc) return;
+        tc.style.setProperty('--tc-btn-scale', l.btnScale || 1);
+        tc.style.setProperty('--tc-stick-scale', l.stickScale || 1);
+        tc.style.setProperty('--tc-alpha', l.alpha || 1);
+        for (const [k, id] of Object.entries(this.LAYOUT_PARTS)) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            const o = l[k] || {};
+            const pre = k === 'stick' ? '--stick-' : '--';
+            el.style.setProperty(pre + 'dx', `${o.dx || 0}vmin`);
+            el.style.setProperty(pre + 'dy', `${o.dy || 0}vmin`);
+        }
+    },
+    
+    // 設定の画面から開く。onClose：閉じた時に呼ぶ
+    openEditor(onClose) {
+        const ed = document.getElementById('tc-editor');
+        if (!ed || this.editing) return false;
+        const saved = window.settings && settings.get('touchLayout');
+        this.editing = { L: JSON.parse(JSON.stringify(saved || {})), drag: null, onClose };
+        if (this.resetStick) this.resetStick();
+        if (this.input && this.input.resetAll) this.input.resetAll();
+        document.body.classList.add('tc-editing');
+        ed.hidden = false;
+        this.forceShow(true);
+        this.applyLayout(this.editing.L);
+        this.updateEditor();
+        if (!this._editorBound) { this._editorBound = true; this.bindEditor(); }
+        return true;
+    },
+    
+    closeEditor(save) {
+        const E = this.editing;
+        if (!E) return;
+        this.editing = null;
+        if (E.drag && E.drag.el) E.drag.el.classList.remove('tc-drag');
+        if (save && window.settings) {
+            const L = E.L;
+            const isDefault = !Object.keys(L).some(k => (typeof L[k] === 'number' ? L[k] !== 1 : L[k] && (L[k].dx || L[k].dy)));
+            settings.set('touchLayout', isDefault ? null : L);
+        }
+        document.body.classList.remove('tc-editing');
+        const ed = document.getElementById('tc-editor');
+        if (ed) ed.hidden = true;
+        this.forceShow(false);
+        this.applyLayout(window.settings && settings.get('touchLayout'));
+        if (this.input && this.input.resetAll) this.input.resetAll();
+        if (window.playSE) playSE(save ? 'ui_select' : 'ui_cancel');
+        if (E.onClose) E.onClose(save);
+    },
+    
+    // 編集の間は、いつもは出していない時（メニューの中・村の中・魔法がまだ使えない）でも全部出す
+    forceShow(on) {
+        const ids = ['touch-controls', 'action-buttons', ...Object.values(this.LAYOUT_PARTS)];
+        for (const id of ids) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            if (on) el.style.setProperty('display', 'block', 'important');
+            else el.style.removeProperty('display');
+        }
+    },
+    
+    updateEditor() {
+        const E = this.editing;
+        if (!E) return;
+        for (const key of Object.keys(this.LAYOUT_RANGE)) {
+            const el = document.getElementById(`tce-${key}`);
+            if (el) el.textContent = `${Math.round((E.L[key] || 1) * 100)}%`;
+        }
+    },
+    
+    bindEditor() {
+        const bar = document.getElementById('tc-editor-bar');
+        const parts = () => Object.entries(this.LAYOUT_PARTS).map(([k, id]) => [k, document.getElementById(id)]).filter(p => p[1]);
+        const onBar = (e) => bar && e.target && bar.contains(e.target);
+        // 本当のボタン・スティックには届かないように、window で先に受け取る
+        window.addEventListener('pointerdown', (e) => {
+            const E = this.editing;
+            if (!E || onBar(e)) return;
+            e.preventDefault(); e.stopPropagation();
+            if (E.drag) return;
+            // 指の下の物（重なっていたら小さい方）
+            let hit = null;
+            for (const [k, el] of parts()) {
+                const r = el.getBoundingClientRect();
+                if (!r.width || e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) continue;
+                const area = r.width * r.height;
+                if (!hit || area < hit.area) hit = { k, el, area, r };
+            }
+            if (!hit) return;
+            const o = E.L[hit.k] || {};
+            E.drag = { id: e.pointerId, k: hit.k, el: hit.el, sx: e.clientX, sy: e.clientY, ox: o.dx || 0, oy: o.dy || 0, r: hit.r };
+            hit.el.classList.add('tc-drag');
+        }, true);
+        window.addEventListener('pointermove', (e) => {
+            const E = this.editing;
+            if (!E || onBar(e) && !E.drag) return;
+            e.preventDefault(); e.stopPropagation();
+            const D = E.drag;
+            if (!D || e.pointerId !== D.id) return;
+            const vw = window.innerWidth, vh = window.innerHeight, vmin = Math.min(vw, vh) / 100;
+            // 画面の外・上の帯の下には出さない。スティックは左の、触るとスティックが出る場所（左 45%）の中だけ
+            const maxRight = D.k === 'stick' ? vw * 0.45 : vw;
+            const top = bar ? bar.getBoundingClientRect().bottom + 4 : 0;
+            const dx = Math.max(-D.r.left, Math.min(maxRight - D.r.right, e.clientX - D.sx));
+            const dy = Math.max(top - D.r.top, Math.min(vh - D.r.bottom, e.clientY - D.sy));
+            E.L[D.k] = { dx: Math.round((D.ox + dx / vmin) * 10) / 10, dy: Math.round((D.oy + dy / vmin) * 10) / 10 };
+            this.applyLayout(E.L);
+        }, true);
+        const up = (e) => {
+            const E = this.editing;
+            if (!E || (onBar(e) && !E.drag)) return;
+            e.preventDefault(); e.stopPropagation();
+            if (E.drag && e.pointerId === E.drag.id) { E.drag.el.classList.remove('tc-drag'); E.drag = null; }
+        };
+        window.addEventListener('pointerup', up, true);
+        window.addEventListener('pointercancel', up, true);
+        // 編集の間は、キーボードもゲームに送らない（Esc はやめる）
+        window.addEventListener('keydown', (e) => {
+            if (!this.editing) return;
+            e.stopPropagation();
+            if (e.code === 'Escape') { e.preventDefault(); this.closeEditor(false); }
+        }, true);
+        // 上の帯のボタン
+        for (const b of document.querySelectorAll('#tc-editor-bar [data-tce]')) {
+            b.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const E = this.editing;
+                if (!E) return;
+                const [cmd, dir] = b.dataset.tce.split(':');
+                if (cmd === 'ok') { this.closeEditor(true); return; }
+                if (cmd === 'cancel') { this.closeEditor(false); return; }
+                if (cmd === 'reset') E.L = {};
+                else {
+                    const [lo, hi, step] = this.LAYOUT_RANGE[cmd];
+                    E.L[cmd] = Math.round(Math.max(lo, Math.min(hi, (E.L[cmd] || 1) + step * Number(dir))) * 100) / 100;
+                }
+                if (window.playSE) playSE('ui_move');
+                this.applyLayout(E.L);
+                this.updateEditor();
+            });
+        }
     },
     
     // ---------- 全画面 ----------

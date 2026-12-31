@@ -10,7 +10,7 @@ class StoryUI {
         this.root = $('story-ui');
         this.el = {
             quest: $('st-quest'), questKind: $('stq-kind'), questName: $('stq-name'), questObj: $('stq-obj'),
-            area: $('st-area'), act: $('st-act'), hint: $('st-hint'), hintText: $('st-hint-text'), hintClose: $('st-hint-close'),
+            area: $('st-area'), gets: $('st-gets'), act: $('st-act'), hint: $('st-hint'), hintText: $('st-hint-text'), hintClose: $('st-hint-close'),
             toast: $('st-toast'), dialog: $('st-dialog'), catcher: $('std-catch'), box: $('std-box'),
             portrait: $('std-portrait'), pCanvas: $('std-pcanvas'), pImg: $('std-pimg'),
             name: $('std-name'), text: $('std-text'), next: $('std-next'), skip: $('std-skip'), logBtn: $('std-log'), choices: $('std-choices'),
@@ -43,7 +43,7 @@ class StoryUI {
         for (const b of this.root.querySelectorAll('[data-stm]')) on(b, () => this.menuAction(b.dataset.stm));
         // バッグのボタン（持ち物・装備・魔法）/ 今のクエスト（押すとクエストのメニュー）
         on(E.bag, () => S.toggleMenu(undefined, 'bag'));
-        on(E.quest, () => { this.questSel = null; S.toggleMenu(true, 'pause', 'quests'); });
+        on(E.quest, () => this.openQuests());
         on(E.endContinue, () => S.afterChapterEnd(false));
         on(E.endMenu, () => S.afterChapterEnd(true));
     }
@@ -51,7 +51,7 @@ class StoryUI {
     show(v) {
         this.root.classList.toggle('show', !!v);
         if (!v) {
-            this.hideDialog(); this.hideHint(); this.showMenu(false); this.openLog(false); this.showCard(null); this.showEnd(false); this.setAct(null); this.setQuest(null);
+            this.hideDialog(); this.hideHint(); this.clearGets(); this.showMenu(false); this.openLog(false); this.showCard(null); this.showEnd(false); this.setAct(null); this.setQuest(null);
             const hud = this.$('hud-left');
             if (hud) hud.classList.remove('st-thru');
             for (const el of [this.el.quest, this.el.hint, this.el.toast]) if (el) el.classList.remove('st-thru');
@@ -77,11 +77,45 @@ class StoryUI {
             if (hr.height > 0) this._leftTop = Math.round((hr.bottom - cr.top) / k + 4);
         }
         if (this.el.left) this.el.left.style.top = `${this._leftTop || 190}px`;
-        // PC のバッグのボタン（画面の外に置いているので、ゲーム画面に合わせる）
+        const touch = document.body.classList.contains('touch');
+        // 手に入れた物：右上の全体マップのすぐ下（全体マップを出していない時は右上）
+        const mm = this.$('minimap');
+        if (this.el.gets) {
+            let top = 12;
+            if (mm && mm.offsetParent !== null) { const r = mm.getBoundingClientRect(); if (r.height) top = Math.round((r.bottom - cr.top) / k + 8); }
+            this.el.gets.style.top = `${top}px`;
+        }
+        // スマホの調べるボタン：戦うマップでは、回避のボタンのかなり左（攻撃・回避のボタンと重ならないように）
+        const act = this.el.act, dodge = this.$('btn-dodge');
+        if (act) {
+            const dr = touch && document.body.dataset.safe === '0' && dodge && dodge.offsetParent !== null ? dodge.getBoundingClientRect() : null;
+            if (dr && dr.width) {
+                const right = Math.max(12, (cr.right - dr.left) / k + 0.9 * dr.width / k);
+                const bottom = Math.max(12, (cr.bottom - dr.bottom) / k);
+                act.style.right = `${Math.round(right)}px`;
+                act.style.bottom = `${Math.round(bottom)}px`;
+            } else { act.style.right = ''; act.style.bottom = ''; }
+        }
+        // バッグのボタン（画面の外に置いているので、ゲーム画面に合わせる）
         const bag = this.el.bag;
         if (bag) {
-            if (document.body.classList.contains('touch')) { bag.style.left = ''; bag.style.top = ''; bag.style.width = ''; bag.style.height = ''; }
-            else {
+            if (touch) {
+                // スマホ：スティックのいつもの場所の右（設定でスティックを動かしても、ついていく）
+                const sb = this.$('stick-base');
+                bag.style.width = ''; bag.style.height = '';
+                if (sb && sb.offsetParent !== null && !sb.classList.contains('active')) {
+                    const r = sb.getBoundingClientRect();
+                    if (r.width) {
+                        const vmin = Math.min(window.innerWidth, window.innerHeight) / 100;
+                        const bs = bag.offsetWidth || 56;
+                        const left = Math.min(window.innerWidth - bs - 4, r.right + 5 * vmin);
+                        bag.style.left = `${Math.round(left)}px`;
+                        bag.style.top = `${Math.round(r.bottom - bs)}px`;
+                        bag.style.bottom = 'auto';
+                    }
+                }
+            } else {
+                bag.style.bottom = '';
                 const s = 64 * k;
                 bag.style.width = `${s}px`; bag.style.height = `${s}px`;
                 bag.style.left = `${cr.left + 18 * k}px`;
@@ -100,7 +134,7 @@ class StoryUI {
             const l = (r.left - cr.left) / k, t = (r.top - cr.top) / k, rr = (r.right - cr.left) / k, b = (r.bottom - cr.top) / k;
             return box.r > l && box.l < rr && box.b > t && box.t < b;
         };
-        for (const el of [hud, this.el.quest, this.el.hint, this.el.toast]) if (el) el.classList.toggle('st-thru', hit(el));
+        for (const el of [hud, this.el.quest, this.el.hint, this.el.toast, this.el.gets]) if (el) el.classList.toggle('st-thru', hit(el));
     }
     
     // ---------- 調べるボタン ----------
@@ -164,6 +198,37 @@ class StoryUI {
         t.style.setProperty('--sec', sec + 's');
         t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
     }
+    
+    // ---------- 手に入れた物（右上の全体マップの下に並べる。新しい物が上・5つまで） ----------
+    // prog：{ have, need }（クエストで集めている物の時だけ）
+    showGet(id, it, n = 1, prog = null) {
+        const box = this.el.gets;
+        if (!box || !it) return;
+        const row = document.createElement('div');
+        row.className = 'st-get';
+        const icon = document.createElement('i');
+        const img = StoryAssets.get(`icons.${id}`);
+        if (img && img.src) icon.style.backgroundImage = `url("${img.src}")`;
+        else { const dot = document.createElement('b'); dot.style.background = it.color || '#ffd76a'; icon.appendChild(dot); }
+        row.appendChild(icon);
+        const name = document.createElement('span');
+        name.textContent = it.name;
+        row.appendChild(name);
+        const num = document.createElement('span');
+        num.className = 'n';
+        num.textContent = `×${n}`;
+        row.appendChild(num);
+        if (prog) {
+            const q = document.createElement('span');
+            q.className = 'q' + (prog.have >= prog.need ? ' done' : '');
+            q.textContent = `${Math.min(prog.have, prog.need)}/${prog.need}`;
+            row.appendChild(q);
+        }
+        box.prepend(row);
+        while (box.children.length > 5) box.lastElementChild.remove();
+        setTimeout(() => { row.classList.add('out'); setTimeout(() => row.remove(), 450); }, 2600);
+    }
+    clearGets() { if (this.el.gets) this.el.gets.innerHTML = ''; }
     
     // ---------- 会話 ----------
     // line：{ name, text, who（人の id。null ならナレーション）, face, narr }
@@ -352,16 +417,37 @@ class StoryUI {
         // 開いている間は、スマホのスティック・右上のボタン・バッグのボタンを出さない（メニューのボタンを押せるように）
         document.body.classList.toggle('st-menu-open', !!v);
         if (!v) { this.menuTab = null; this.menuMode = null; return; }
-        this.menuMode = mode === 'bag' ? 'bag' : 'pause';
+        this.menuMode = mode === 'bag' || mode === 'quest' ? mode : 'pause';
         E.menu.dataset.mode = this.menuMode;
         for (const b of this.root.querySelectorAll('#stm-panel [data-group]')) {
-            const on = b.dataset.group === this.menuMode;
+            const on = b.dataset.group.split(' ').includes(this.menuMode);
             b.hidden = !on;
             if (on) delete b.dataset.navSkip; else b.dataset.navSkip = '';
         }
-        if (E.menuTitle) E.menuTitle.textContent = this.menuMode === 'bag' ? 'バッグ' : 'メニュー';
+        if (E.menuTitle) E.menuTitle.textContent = { bag: 'バッグ', quest: 'クエスト', pause: 'メニュー' }[this.menuMode];
+        // クエストのメニュー：左は4つの分け方だけ（主人公の名前などは出さない）。数は、まだ終わっていないクエスト
+        if (E.menuHero) E.menuHero.hidden = this.menuMode === 'quest';
+        if (this.menuMode === 'quest') {
+            const rows = this.scene.questList();
+            for (const c of StoryQuests.CATS) {
+                const b = this.root.querySelector(`#stm-panel [data-stm="qcat:${c.id}"]`);
+                if (!b) continue;
+                const n = rows.filter(r => StoryQuests.catOf(r.def) === c.id && r.state !== 'done').length;
+                b.innerHTML = '';
+                b.append(c.name);
+                if (n) { const s = document.createElement('small'); s.className = 'stm-count'; s.textContent = n; b.appendChild(s); }
+            }
+        }
         this.renderMenuHero();
-        this.openTab(tab !== undefined ? tab : this.menuMode === 'bag' ? 'items' : null);
+        this.openTab(tab !== undefined ? tab : this.menuMode === 'bag' ? 'items' : this.menuMode === 'quest' ? 'qcat:main' : null);
+    }
+    
+    // クエストのメニューを開く（id：くわしく出すクエスト。省略なら追跡中・今のメインクエスト）
+    openQuests(id = null) {
+        const S = this.scene;
+        const q = id ? { id, def: StoryData.quest(id) } : S.trackedQuest();
+        this.questSel = q ? q.id : null;
+        S.toggleMenu(true, 'quest', `qcat:${StoryQuests.catOf(q && q.def)}`);
     }
     
     renderMenuHero() {
@@ -372,7 +458,7 @@ class StoryUI {
         const n = document.createElement('b'); n.textContent = st.hero.name;
         const l = document.createElement('span'); l.textContent = `Lv.${p ? p.level : st.level}　HP ${p ? Math.ceil(p.currentHP) : st.hp}/${p ? p.maxHP : '-'}`;
         const c = document.createElement('small'); c.textContent = ch ? `${ch.no}　${ch.title}` : '';
-        const m = document.createElement('small'); m.textContent = `現在地：${(S.map && S.map.def.name) || ''}`;
+        const m = document.createElement('small'); m.textContent = `現在地：${S.fill((S.map && S.map.def.name) || '')}`;
         E.menuHero.append(n, l, c, m);
     }
     
@@ -380,6 +466,7 @@ class StoryUI {
         const S = this.scene;
         if (a === 'resume') { S.toggleMenu(false); return; }
         if (a === 'exit') { this.openTab('exit'); return; }
+        if (a === 'quests') { this.openQuests(); playSE('ui_select'); return; }
         if (a === 'exit_yes') { S.exitToMenu(); return; }
         if (a === 'exit_no') { this.openTab(null); return; }
         if (a === 'settings') {
@@ -417,7 +504,7 @@ class StoryUI {
             if (q) {
                 p(`今のクエスト：${q.def.name}`, 'stm-cur');
                 for (const row of q.rows) p((row.met ? '✔ ' : '▸ ') + row.text, 'stm-obj');
-                btn('クエストのくわしい内容を見る', () => { this.questSel = q.id; this.openTab('quests'); });
+                btn('クエストのくわしい内容を見る', () => this.openQuests(q.id));
             }
         } else if (tab === 'items') {
             S.setFlag('menuItemsChecked');
@@ -468,11 +555,13 @@ class StoryUI {
                 if (!ids.length) p('覚えている魔法陣はまだない。', 'stm-note');
                 for (const id of ids) { const m = S.game.player && S.game.player.getMagicData(id); if (m) btn(`<span class="stm-iname">${m.name}</span><span class="stm-inum">MP${m.spCost}</span>`, () => {}); }
             }
-        } else if (tab === 'quests') {
-            // 上：選んだクエストのくわしい内容（説明・目標・報告する人・ごほうび・追跡）/ 下：クエストの一覧（押すと上に出す）
-            h('クエスト');
-            const rows = S.questList();
-            if (!rows.length) p('まだクエストはない。', 'stm-note');
+        } else if (tab.startsWith('qcat:')) {
+            // クエストのメニュー（メイン・サブ・ミニ・チャレンジのどれか）
+            // 上：選んだクエストのくわしい内容（説明・目標・報告する人・ごほうび・追跡）/ 下：その分け方のクエストの一覧（押すと上に出す）
+            const cat = StoryQuests.cat(tab.slice(5));
+            h(cat.name);
+            const rows = S.questList().filter(r => StoryQuests.catOf(r.def) === cat.id);
+            if (!rows.length) { p('まだ、このクエストはありません。', 'stm-cur'); p(cat.desc, 'stm-note'); }
             else {
                 const tracked = S.trackedQuest();
                 if (!this.questSel || !rows.some(r => r.id === this.questSel)) this.questSel = tracked ? tracked.id : rows[0].id;
@@ -507,7 +596,7 @@ class StoryUI {
                     const tb = btn(isTracked ? '★ 追跡中（押すと追跡をやめる）' : '☆ このクエストを追跡する（左上に出す）', () => {
                         S.setTracked(isTracked ? null : sel.id);
                         playSE('ui_select');
-                        this.openTab('quests', 'track');
+                        this.openTab(tab, 'track');
                     }, 'stmq-trackbtn' + (isTracked ? ' on' : ''), d);
                     tb.dataset.key = 'track';
                 }
@@ -517,7 +606,7 @@ class StoryUI {
                     const tr = tracked && tracked.id === r.id;
                     const b = btn(`<span class="stmq-type">${StoryQuests.TYPE_LABELS[r.def.type] || ''}</span><span class="stm-iname"></span>${tr ? '<span class="stmq-track">追跡中</span>' : ''}<span class="stmq-state">${StoryQuests.LABELS[r.state]}</span>`, () => {
                         this.questSel = r.id;
-                        this.openTab('quests', `q:${r.id}`);
+                        this.openTab(tab, `q:${r.id}`);
                     }, `stmq-row ${r.state}${r.id === sel.id ? ' sel' : ''}`);
                     b.querySelector('.stm-iname').textContent = r.def.name;
                     b.dataset.key = `q:${r.id}`;

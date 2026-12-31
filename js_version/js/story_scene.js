@@ -158,6 +158,7 @@ class StoryScene {
             this.runEvent('prologue');
         } else {
             this.runEnter();
+            this.ui.showArea(this.fill(this.map.def.name));
             this.ui.toast('つづきから始めます', 2);
         }
     }
@@ -205,7 +206,8 @@ class StoryScene {
         document.body.dataset.starpower = String(st.starStage || 0);
         game.gameState = 'playing';
         this.ui.show(true);
-        this.loadMap(st.map, { pos: new Vector2(st.x, st.y), dir: st.dir, fromEvent: true });
+        // 名前は出さない（はじめからは序章の夢のあと、目が覚めてから出す。つづきからは start が出す）
+        this.loadMap(st.map, { pos: new Vector2(st.x, st.y), dir: st.dir, fromEvent: true, quiet: true });
         game.input.resetAll();
     }
     
@@ -282,7 +284,7 @@ class StoryScene {
         if (def.region && !st.regions.includes(def.region)) st.regions.push(def.region);
         document.body.dataset.safe = def.safe ? '1' : '0';
         this.playMapBgm();
-        if (!opts.quiet && !same) this.ui.showArea(def.name);
+        if (!opts.quiet && !same) this.ui.showArea(this.fill(def.name));
         this.focus = null;
         if (opts.enter) this.pendingEnter = true;
     }
@@ -529,6 +531,7 @@ class StoryScene {
             }
             case 'player': this.playerVisible = c.show !== false; document.body.dataset.stcine = this.playerVisible && !this.cg ? '' : '1'; return null;
             case 'hint': this.showHint(c.id); return null;
+            case 'area': if (this.map) this.ui.showArea(this.fill(this.map.def.name)); return null;
             case 'heal': p.currentHP = p.maxHP; p.currentStamina = p.maxStamina; p.currentSP = p.maxSP; return null;
             case 'emote': {
                 const a = c.actor === 'player' ? this.playerEmoteHolder() : this.getActor(c.actor);
@@ -772,7 +775,7 @@ class StoryScene {
         for (const o of (this.map.def.objects || [])) {
             if (!this.cond(o.when)) continue;
             if ((o.k === 'herb' || o.k === 'berry') && this.state.taken[`${this.map.id}:${o.id}`]) continue;
-            check('object', o, o.x, o.y, o.r || 64, o.label || (o.k === 'herb' ? '摘む' : o.k === 'berry' ? '採る' : '調べる'));
+            check('object', o, o.x, o.y, o.r || 64, o.label || ((o.k === 'herb' || o.k === 'berry') ? '採取' : '調べる'));
         }
         this.focus = best;
         this.ui.setAct(best ? best.label : null);
@@ -795,7 +798,8 @@ class StoryScene {
             // 報告できるクエスト
             for (const [id, q] of Object.entries(this.state.quests)) {
                 const def = StoryData.quest(id);
-                if (q.s === 'reportable' && def && def.report === n.id && def.reportEvent) { this.runEvent(def.reportEvent); return; }
+                // report は人の id か、キャラの id（夜の村の人など、同じ人の別の立ち位置でも報告できる）
+                if (q.s === 'reportable' && def && (def.report === n.id || def.report === n.char) && def.reportEvent) { this.runEvent(def.reportEvent); return; }
             }
             const rule = StoryCond.pick(n.talk, this.state, { map: this.map.id });
             if (rule && rule.d) this.runEvent(rule.d);
@@ -833,17 +837,27 @@ class StoryScene {
         st.items[id] = Math.max(0, (st.items[id] || 0) + n);
         if (!st.items[id]) delete st.items[id];
         if (n > 0) {
-            // クエストで集めている物は、数も出す
-            let extra = '';
+            // 右上の全体マップの下に出す。クエストで集めている物は、数も出す
+            let prog = null;
             for (const [qid, q] of Object.entries(st.quests)) {
                 if (q.s !== 'active') continue;
                 const def = StoryData.quest(qid);
                 const o = def && (def.objectives || []).find(x => x.type === 'item' && x.item === id);
-                if (o) extra = `（${Math.min(o.count, st.items[id] || 0)}/${o.count}）`;
+                if (o) prog = { have: st.items[id] || 0, need: o.count };
             }
-            this.ui.toast(`${it.name}${n > 1 ? ` ×${n}` : ''} を手に入れた！${extra}`, 2.4);
+            this.ui.showGet(id, it, n, prog);
         }
         this.dirty = true;
+    }
+    
+    // 進めているクエストで、まだ足りない持ち物か
+    questNeeds(id) {
+        for (const [qid, q] of Object.entries(this.state.quests)) {
+            if (q.s !== 'active') continue;
+            const def = StoryData.quest(qid);
+            for (const o of ((def && def.objectives) || [])) if (o.type === 'item' && o.item === id && (this.state.items[id] || 0) < o.count) return true;
+        }
+        return false;
     }
     
     useItem(id) {
@@ -905,7 +919,8 @@ class StoryScene {
             if (e.isAlive() || e._counted) continue;
             e._counted = true;
             const def = StoryData.enemy(e._story) || {};
-            for (const d of (def.drops || [])) if (Math.random() < (d.chance || 0)) this.addItem(d.item, 1);
+            // クエストでまだ足りない物は、かならず落とす（集めるクエストが運で終わらない、ということがないように）
+            for (const d of (def.drops || [])) if (this.questNeeds(d.item) || Math.random() < (d.chance || 0)) this.addItem(d.item, 1);
             for (const [qid, q] of Object.entries(this.state.quests)) {
                 if (q.s !== 'active') continue;
                 const qd = StoryData.quest(qid);
@@ -949,7 +964,7 @@ class StoryScene {
         const cur = this.state.quests[id];
         if (cur && cur.s !== 'locked' && cur.s !== 'available') return;
         this.state.quests[id] = { s: 'active', n: {} };
-        this.ui.toast(`${def.type === 'main' ? 'メインクエスト' : 'クエスト'}開始：${def.name}`, 3);
+        this.ui.toast(`${StoryQuests.cat(StoryQuests.catOf(def)).name}開始：${def.name}`, 3);
         this.dirty = true;
     }
     
@@ -1036,7 +1051,7 @@ class StoryScene {
     
     updateQuestUI() {
         const q = this.trackedQuest();
-        const kind = q ? `${StoryQuests.TYPE_LABELS[q.def.type] || ''}クエスト${q.tracked ? '・追跡中' : ''}` : '';
+        const kind = q ? `${StoryQuests.cat(StoryQuests.catOf(q.def)).name}${q.tracked ? '・追跡中' : ''}` : '';
         this.ui.setQuest(q ? { kind, name: q.def.name, rows: q.rows, tracked: !!q.tracked } : null);
     }
     
@@ -1080,8 +1095,8 @@ class StoryScene {
     // ---------- メニュー（一時停止） ----------
     // game.js の togglePause から（Esc・P・右上の ‖ ボタン）
     // force：true＝開く / false＝閉じる / 省略＝切りかえ
-    // mode：'bag'（左下のバッグ・I キー）/ 'pause'（右上の ‖・Esc・P。省略した時もこれ）
-    // tab：開く中身（クエストの目標を押した時は 'quests'）
+    // mode：'bag'（左下のバッグ・I キー）/ 'quest'（左上のクエスト・一時停止のクエスト）/ 'pause'（右上の ‖・Esc・P。省略した時もこれ）
+    // tab：開く中身（クエストのメニューは 'qcat:main' など）
     toggleMenu(force, mode, tab) {
         const game = this.game, ui = this.ui;
         if (ui._logFromMenu && ui.logOpen) {

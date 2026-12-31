@@ -54,7 +54,7 @@
         { "t": "flowers", "x": 300, "y": 600, "w": 200, "h": 120, "n": 20, "seed": 5, "colors": ["#ffd76a", "#ffffff"] },
         { "t": "decal", "k": "trampled", "x": 520, "y": 935, "w": 220, "h": 60, "states": ["dusk", "night"] }
       ],
-      "bridges": [{ "x": 2110, "y": 930, "w": 200, "h": 124 }],
+      "bridges": [{ "x": 2070, "y": 930, "w": 270, "h": 124 }],
       "fences": [
         { "pts": [[1215, 110], [60, 110], [60, 905]] },
         { "pts": [[60, 1020], [60, 1860], [1215, 1860]] },
@@ -153,7 +153,9 @@
         { "id": "chief_n", "char": "chief", "x": 690, "y": 1010, "dir": "left", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "chief_night" }] },
         { "id": "farmer_n", "char": "farmer", "x": 780, "y": 1030, "dir": "left", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "farmer_night" }] },
         { "id": "granny_n", "char": "granny", "x": 430, "y": 1020, "dir": "right", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "granny_night" }] },
-        { "id": "shop_n", "char": "shopkeeper", "x": 600, "y": 1060, "dir": "up", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "shop_night" }] }
+        { "id": "shop_n", "char": "shopkeeper", "x": 600, "y": 1060, "dir": "up", "when": { "flag": "emmaDeathEventCompleted" }, "talk": [{ "d": "shop_night" }] },
+        { "id": "woodcutter_n", "char": "woodcutter", "x": 880, "y": 1020, "dir": "left", "when": { "flag": "emmaDeathEventCompleted" },
+          "talk": [{ "when": { "quest": { "sub_001": "active" } }, "d": "woodcutter_wait_night" }, { "d": "woodcutter_night" }] }
       ],
       "triggers": [
         { "id": "outside_house", "rect": [420, 930, 280, 130], "event": "emma_house_outside", "when": { "quest": { "main_004": "active" }, "notFlag": "brokenFenceSeen" } },
@@ -165,7 +167,7 @@
     },
 
     "emma_house": {
-      "name": "エマの家", "region": "tium", "size": [1280, 800], "safe": true, "indoor": true, "bgm": "bgm_emma_house", "ground": "wood", "state": "normal",
+      "name": "{player}の家", "region": "tium", "size": [1280, 800], "safe": true, "indoor": true, "bgm": "bgm_emma_house", "ground": "wood", "state": "normal",
       "stateBgm": { "ransacked": "bgm_tium_night" },
       "respawn": [{ "map": "emma_house", "spawn": "bed" }],
       "room": { "x": 160, "y": 200, "w": 960, "h": 540, "wall": 150 },
@@ -227,13 +229,12 @@
         { "t": "path", "pts": [[1500, 820], [1560, 1100], [1700, 1250]], "w": 60, "kind": "trail" },
         { "t": "path", "pts": [[1000, 760], [950, 480], [1100, 300]], "w": 60, "kind": "trail" },
         { "t": "water", "pts": [[1180, -60], [1220, 300], [1170, 620], [1240, 900], [1200, 1200], [1260, 1660]], "w": 90 },
-        { "t": "stones", "x": 1240, "y": 805, "n": 4 },
         { "t": "clearing", "x": 1900, "y": 800, "rx": 260, "ry": 180 },
         { "t": "clearing", "x": 600, "y": 900, "rx": 240, "ry": 200 },
         { "t": "flowers", "x": 1820, "y": 640, "w": 160, "h": 80, "n": 16, "seed": 21, "colors": ["#ffffff", "#ffd76a"] },
         { "t": "flowers", "x": 560, "y": 1140, "w": 200, "h": 90, "n": 18, "seed": 22, "colors": ["#c9a0ff", "#ffffff"] }
       ],
-      "bridges": [{ "x": 1180, "y": 760, "w": 120, "h": 90, "log": true }],
+      "bridges": [{ "x": 1120, "y": 760, "w": 200, "h": 90, "log": true }],
       "props": [
         { "k": "rock", "x": 1660, "y": 900, "s": 1.1 }, { "k": "rock", "x": 2060, "y": 660, "s": 0.8 },
         { "k": "log", "x": 1780, "y": 960 }, { "k": "stump", "x": 2000, "y": 980 },
@@ -289,7 +290,6 @@
         { "t": "path", "pts": [[1200, 1860], [1200, 1500], [1150, 1200], [1200, 900], [1200, 640]], "w": 80, "kind": "trail" },
         { "t": "path", "pts": [[1200, 900], [1600, 760], [1880, 460]], "w": 56, "kind": "trail" },
         { "t": "water", "pts": [[-60, 1040], [400, 1000], [800, 1060], [1200, 1010], [1600, 1060], [2000, 1000], [2460, 1040]], "w": 80 },
-        { "t": "stones", "x": 1190, "y": 1020, "n": 4, "vertical": true },
         { "t": "clearing", "x": 1170, "y": 1240, "rx": 280, "ry": 170 },
         { "t": "clearing", "x": 1200, "y": 560, "rx": 360, "ry": 220 },
         { "t": "magic_circle", "x": 1200, "y": 690, "r": 110 },
@@ -298,6 +298,7 @@
         { "t": "glowflowers", "x": 520, "y": 700, "w": 240, "h": 160, "n": 18, "seed": 43 },
         { "t": "glowflowers", "x": 1760, "y": 1300, "w": 240, "h": 160, "n": 18, "seed": 44 }
       ],
+      "bridges": [{ "x": 1130, "y": 940, "w": 130, "h": 150, "vertical": true }],
       "props": [
         { "k": "great_tree", "x": 1200, "y": 470 },
         { "k": "cave", "x": 1900, "y": 420 },

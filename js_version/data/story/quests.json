@@ -1,5 +1,5 @@
 {
-  "comment": "クエスト。type：main（メイン）/ sub（サブ）/ hunt（討伐）/ gather（採集）/ explore（探索）/ training（修行）。状態は locked（未解放）→ available（受注可能）→ active（進行中）→ achieved（目標達成）→ reportable（報告可能）→ done（完了）。objectives の type：flag（フラグ）/ flags（フラグをいくつ）/ item（持ち物の数）/ talk（話した人の数）/ kill（倒した数）/ map（行った）。seq：true なら上から1つずつ出す。report：報告する人（その人に話すと reportEvent）。onAchieve：目標がそろった時のイベント。数はここで変えられる",
+  "comment": "クエスト。type：main（メイン）/ sub（サブ）/ hunt（討伐）/ gather（採集）/ explore（探索）/ training（修行）/ challenge（チャレンジ）。クエストのメニューの分け方 cat：main（メインクエスト）/ sub（サブクエスト）/ mini（ミニクエスト）/ challenge（チャレンジクエスト）。cat がなければ type から決める（main・training → main、sub → sub、challenge → challenge、ほか → mini）。状態は locked（未解放）→ available（受注可能）→ active（進行中）→ achieved（目標達成）→ reportable（報告可能）→ done（完了）。objectives の type：flag（フラグ）/ flags（フラグをいくつ）/ item（持ち物の数）/ talk（話した人の数）/ kill（倒した数）/ map（行った）。seq：true なら上から1つずつ出す。report：報告する人（その人に話すと reportEvent）。onAchieve：目標がそろった時のイベント。数はここで変えられる",
   "quests": {
     "main_001": {
       "name": "いつもの朝", "type": "main", "chapter": "ch1",
@@ -19,13 +19,13 @@
     "main_003": {
       "name": "母さんのお使い", "type": "main", "chapter": "ch1",
       "desc": "母さんに頼まれて、村の西の森へ薬草を摘みに行く。森には魔物も出るので気をつけよう。",
-      "objectives": [{ "type": "item", "item": "healing_herb", "count": 5, "text": "西の森で薬草を摘む" }],
+      "objectives": [{ "type": "item", "item": "healing_herb", "count": 5, "text": "西の森で薬草を採取する" }],
       "onAchieve": "herbs_done"
     },
     "main_004": {
       "name": "帰り道", "type": "main", "chapter": "ch1",
       "desc": "薬草はそろった。日が暮れる前に、母さんの待つ家へ帰ろう。",
-      "objectives": [{ "type": "flag", "flag": "returnedHome", "text": "エマの家へ戻る" }]
+      "objectives": [{ "type": "flag", "flag": "returnedHome", "text": "家へ戻る" }]
     },
     "main_005": {
       "name": "失われた日常", "type": "main", "chapter": "ch1",

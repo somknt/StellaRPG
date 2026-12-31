@@ -68,6 +68,8 @@ class SettingsManager {
             document.body.classList.toggle('hide-fps', !v.showFps);
             document.body.classList.toggle('hide-help', !v.showHelp);
         }
+        // スマホのスティック・ボタンの場所と大きさ
+        if (window.TouchControls && TouchControls.applyLayout && !TouchControls.editing) TouchControls.applyLayout(v.touchLayout);
     }
 }
 
@@ -92,7 +94,8 @@ SettingsManager.DEFAULTS = {
     voiceVolume: 1,
     screenShake: true, // 攻撃が当たった時などの画面の揺れ
     showFps: true,    // FPS・座標の表示（パソコンのみ）
-    showHelp: true    // 操作方法の表示（パソコンのみ）
+    showHelp: true,   // 操作方法の表示（パソコンのみ）
+    touchLayout: null // スマホのスティック・ボタンの場所・大きさ・濃さ（touch_controls.js の applyLayout。null ならいつもの通り）
 };
 
 window.settings = new SettingsManager();

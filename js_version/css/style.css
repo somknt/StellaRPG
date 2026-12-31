@@ -324,7 +324,8 @@ body.touch #debug-info {
     z-index: 50;
     pointer-events: none;           /* ボタンとスティックの場所以外は下に通す */
     /* ボタンの大きさの基準：画面の短い辺に合わせる（小さいスマホでも押しやすく） */
-    --btn: clamp(56px, 20vmin, 104px);
+    /* --tc-btn-scale・--tc-stick-scale・--tc-alpha は設定の「スティック・ボタンの場所と大きさ」（touch_controls.js の applyLayout） */
+    --btn: calc(clamp(48px, 16vmin, 88px) * var(--tc-btn-scale, 1));
 }
 
 body.touch[data-state="playing"] #touch-controls {
@@ -343,17 +344,17 @@ body.touch[data-state="playing"] #touch-controls {
 }
 
 #stick-base {
-    --size: clamp(110px, 34vmin, 180px);
+    --size: calc(clamp(96px, 28vmin, 150px) * var(--tc-stick-scale, 1));
     position: absolute;
     width: var(--size);
     height: var(--size);
-    /* 触っていない時の定位置（左下） */
-    left: calc(env(safe-area-inset-left, 0px) + 6vmin);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 6vmin);
+    /* 触っていない時の定位置（左下。--stick-dx・--stick-dy は設定でずらした分） */
+    left: calc(env(safe-area-inset-left, 0px) + 6vmin + var(--stick-dx, 0vmin));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 6vmin - var(--stick-dy, 0vmin));
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.08);
     border: 2px solid rgba(255, 255, 255, 0.35);
-    opacity: 0.55;
+    opacity: calc(0.55 * var(--tc-alpha, 1));
     transition: opacity 0.15s;
 }
 
@@ -383,6 +384,7 @@ body.touch[data-state="playing"] #touch-controls {
     width: calc(var(--btn) * 2.6);
     height: calc(var(--btn) * 2.4);
     pointer-events: none;
+    opacity: var(--tc-alpha, 1);
 }
 
 .touch-btn {
@@ -402,6 +404,8 @@ body.touch[data-state="playing"] #touch-controls {
     -webkit-user-select: none;
     user-select: none;
     outline: none;
+    /* 設定でずらした分（touch_controls.js の applyLayout。押した時の transform とは別） */
+    translate: var(--dx, 0vmin) var(--dy, 0vmin);
 }
 
 .touch-btn.pressed {
@@ -450,6 +454,60 @@ body.touch[data-state="playing"] #touch-controls {
     border: 3px solid var(--magic-color, #ff4a3a);
     background: rgba(20, 20, 40, 0.55);
 }
+
+/* ---------- スティック・ボタンの場所と大きさを変える画面（touch_controls.js の openEditor） ----------
+   #tc-editor は重なりの順を作らない（中の背景はスティックより下、上の帯はスティックより上） */
+#tc-editor[hidden] { display: none; }
+#tc-editor .tce-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 8vmin),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 8vmin),
+        rgba(6, 6, 18, 0.78);
+}
+#tc-editor-bar {
+    position: fixed;
+    z-index: 60;
+    top: calc(env(safe-area-inset-top, 0px) + 2vmin);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92vw, 640px);
+    padding: 1.6vmin 2.4vmin;
+    font-family: 'DotGothic16', sans-serif;
+    color: #fff6e0;
+    background: rgba(24, 16, 40, 0.95);
+    border: 2px solid #c9a24a;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    font-size: clamp(12px, 3.6vmin, 16px);
+}
+.tce-title { margin: 0 0 1vmin; text-align: center; color: #ffd76a; letter-spacing: 1px; }
+.tce-rows { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vmin 3vmin; }
+.tce-row { display: flex; align-items: center; gap: 1.2vmin; }
+.tce-row b { min-width: 3.6em; text-align: center; font-weight: normal; color: #fff; }
+#tc-editor-bar button {
+    font-family: inherit;
+    font-size: inherit;
+    min-width: 2.4em;
+    padding: 0.5vmin 1.6vmin;
+    color: #fff6e0;
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(201, 162, 74, 0.8);
+    border-radius: 8px;
+    cursor: pointer;
+}
+#tc-editor-bar button:active { background: rgba(255, 215, 110, 0.3); }
+.tce-btns { display: flex; justify-content: center; gap: 2vmin; margin-top: 1.2vmin; }
+.tce-btns button { padding: 0.8vmin 2.6vmin !important; }
+#tc-editor-bar .tce-ok { color: #2a1606; background: linear-gradient(180deg, #ffe9a0, #d9a93e); border-color: #fff3c4; }
+/* うごかしている物 */
+body.tc-editing .touch-btn, body.tc-editing #stick-base { outline: 2px dashed rgba(255, 233, 160, 0.7); outline-offset: 3px; }
+body.tc-editing .tc-drag { outline: 3px solid #ffe9a0 !important; }
+body.tc-editing #screens { visibility: hidden; }
+body.tc-editing #st-bag, body.tc-editing #magic-palette { display: none !important; }
+.set-reset[hidden] { display: none; }
 
 /* ---------- 攻撃・回避・魔法のシルエット ----------
    白いシルエット画像を「型」にして色をぬる（mask）。主人公（男の子／女の子）で絵を切り替える */
@@ -3441,7 +3499,8 @@ body[data-mode="story"][data-starpower="0"] #status-panel::after {
 }
 body[data-stcine="1"] #hud-left, body[data-stcine="1"] #debug-info { display: none !important; }
 body[data-mode="story"] #controls-help { display: none !important; }
-body[data-mode="story"] #debug-info { top: 168px; right: 12px; }
+body[data-mode="story"] #debug-info { top: auto; bottom: 12px; right: 12px; }
+body[data-stcine="1"] #st-area { display: none !important; }
 /* メニュー（一時停止）・設定のボタン */
 body[data-mode="story"][data-state="playing"] #pause-btn { display: flex; }
 body[data-mode="story"][data-state="playing"] #settings-btn { display: flex; }
@@ -3463,10 +3522,11 @@ body.st-log-open #pause-btn, body.st-log-open #settings-btn { display: none !imp
     display: none;
     position: fixed;
     z-index: 55;
-    width: clamp(52px, 15vmin, 78px);
-    height: clamp(52px, 15vmin, 78px);
-    left: calc(env(safe-area-inset-left, 0px) + 6vmin + clamp(110px, 34vmin, 180px) + 1vmin);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 3vmin);
+    width: clamp(46px, 13vmin, 66px);
+    height: clamp(46px, 13vmin, 66px);
+    /* スマホ：スティックのいつもの場所の右（スティックを動かした時は story_ui.js の layout が合わせる） */
+    left: calc(env(safe-area-inset-left, 0px) + 6vmin + clamp(96px, 28vmin, 150px) + 5vmin);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 6vmin);
     padding: 0;
     align-items: center;
     justify-content: center;
@@ -3595,18 +3655,17 @@ body:not(.touch) #st-act::before {
     border-radius: 4px;
     background: rgba(255, 255, 255, 0.55);
 }
+/* スマホ：右下（戦うマップでは、回避のボタンのかなり左。場所は story_ui.js の layout が入れる） */
 body.touch #st-act {
     left: auto;
     right: 60px;
     bottom: 60px;
     min-width: 0;
-    padding: 18px 30px;
-    font-size: 26px;
+    padding: 14px 24px;
+    font-size: 22px;
     transform: scale(var(--hud-scale, 1));
     transform-origin: bottom right;
 }
-/* 戦うマップ：攻撃のボタンの上 */
-body.touch[data-safe="0"] #st-act { bottom: calc(60px + 34vmin); }
 
 /* 操作の説明（左の列。今のクエストの下） */
 #st-hint {
@@ -3643,6 +3702,57 @@ body[data-stcine="1"] #st-hint { display: none !important; }
 #st-toast.show { animation: st-toast var(--sec, 2.6s) ease-out forwards; }
 @keyframes st-toast { 0% { opacity: 0; transform: translateX(-12px); } 10% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
 #st-left > #st-toast.st-thru { opacity: 0.25; animation: none; }
+
+/* 手に入れた物（右上の全体マップの下。top は story_ui.js の layout）。新しい物が上 */
+#st-gets {
+    position: absolute;
+    right: 12px;
+    top: 164px;
+    width: 230px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    pointer-events: none;
+    transform: scale(calc(var(--hud-scale, 1) * 0.85));
+    transform-origin: top right;
+    z-index: 21;
+}
+.st-get {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 4px 12px 4px 6px;
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: #fff6de;
+    background: linear-gradient(90deg, rgba(20, 12, 6, 0.55), rgba(20, 12, 6, 0.92) 30%);
+    border: 2px solid rgba(201, 162, 74, 0.9);
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+    animation: st-get-in 0.3s ease-out;
+    transition: opacity 0.4s, transform 0.4s;
+}
+.st-get.out { opacity: 0; transform: translateX(24px); }
+@keyframes st-get-in { from { opacity: 0; transform: translateX(30px); } }
+.st-get i {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08) center / contain no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.st-get i b { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.5); }
+.st-get .n { color: #ffd76a; }
+.st-get .q { margin-left: 2px; padding: 0 6px; font-size: 13px; color: #1e1206; background: #e8c060; border-radius: 4px; }
+.st-get .q.done { background: #a8e8a0; }
+body[data-stcine="1"] #st-gets { display: none; }
+#st-gets.st-thru { opacity: 0.3; }
 
 /* 会話の窓 */
 #st-dialog { position: absolute; inset: 0; }
@@ -3868,6 +3978,10 @@ body.touch #std-text { font-size: 28px; }
 /* メニューの上の名前（バッグ / メニュー） */
 #stm-title { font-size: 15px; letter-spacing: 4px; color: #1e1206; background: #e8c060; align-self: flex-start; padding: 1px 12px; border-radius: 4px; }
 #st-menu[data-mode="bag"] #stm-title { background: #a8e8a0; }
+#st-menu[data-mode="quest"] #stm-title { background: #9fd0ff; }
+#stm-hero[hidden] { display: none; }
+/* クエストのメニュー：まだ終わっていないクエストの数 */
+.stm-side .stm-count { margin-left: 8px; padding: 0 7px; font-size: 13px; color: #1e1206; background: #ffd76a; border-radius: 9px; vertical-align: 2px; }
 .stm-side .st-btn[hidden] { display: none !important; }
 .stm-close { margin-top: auto; }
 /* クエスト：上がくわしい内容、下が一覧 */
